@@ -1,0 +1,3282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>AnatoQuiz 3D — Membre Supérieur</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg-canvas: #111317;
+      --bg-panel: rgba(20, 23, 29, 0.9);
+      --bg-panel-solid: #161920;
+      --bg-elevated: #1e222b;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --accent-orange: #ff5a1f;
+      --accent-orange-glow: rgba(255, 90, 31, 0.32);
+      --accent-blue: #3b82f6;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Blueprint grid background behind WebGL canvas */
+    #viewport-wrap {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        radial-gradient(circle at 50% 42%, rgba(43, 89, 195, 0.12) 0%, transparent 65%);
+      background-size: 36px 36px, 36px 36px, 100% 100%;
+    }
+
+    #webgl-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      touch-action: none;
+    }
+
+    /* 3D Callout Pin Overlay */
+    #callout-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 22;
+      overflow: hidden;
+    }
+
+    #callout-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #callout-tag {
+      position: absolute;
+      display: none;
+      background: rgba(17, 19, 23, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 90, 31, 0.65);
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      max-width: 240px;
+      transform: translate(0, -50%);
+    }
+
+    #callout-tag.visible {
+      display: block;
+    }
+
+    .callout-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ff7a45;
+      line-height: 1.25;
+    }
+
+    .callout-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    /* Neighbor Click-to-Peek Tooltip */
+    #peek-tooltip {
+      position: fixed;
+      z-index: 40;
+      pointer-events: none;
+      display: none;
+      background: rgba(17, 19, 23, 0.92);
+      border: 1px solid rgba(59, 130, 246, 0.55);
+      color: #93c5fd;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      transform: translate(-50%, -120%);
+      white-space: nowrap;
+    }
+
+    #peek-tooltip.visible {
+      display: block;
+    }
+
+    /* Top Header Bar */
+    .top-bar {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 10px;
+      right: 10px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+      box-shadow: 0 0 12px var(--accent-orange);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      display: none;
+    }
+
+    .record-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .btn-collapse-header {
+      display: none;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 960px) {
+      .top-bar {
+        flex-direction: row;
+        align-items: center;
+      }
+      .top-bar-row {
+        width: auto;
+      }
+      .top-controls {
+        width: auto;
+        justify-content: flex-end;
+      }
+      .brand-sub {
+        display: inline;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .btn-collapse-header {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .top-controls.mobile-collapsed {
+        display: none;
+      }
+    }
+
+    select.control-select {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: var(--font-sans);
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      max-width: 220px;
+    }
+
+    select.control-select:focus {
+      border-color: var(--accent-orange);
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-orange);
+      color: #111317;
+      font-weight: 700;
+      box-shadow: 0 2px 8px var(--accent-orange-glow);
+    }
+
+    .btn-ghost {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-ghost:hover {
+      background: #272c37;
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Viewport Quick Action Toolbar */
+    .viewport-actions {
+      position: fixed;
+      top: 72px;
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      max-width: 235px;
+    }
+
+    @media (max-width: 720px) {
+      .viewport-actions {
+        top: 66px;
+        right: 8px;
+        max-width: 195px;
+      }
+    }
+
+    .vp-btn {
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .vp-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-elevated);
+    }
+
+    .vp-btn.active {
+      background: rgba(255, 90, 31, 0.22);
+      border-color: var(--accent-orange);
+      color: #ff9a73;
+    }
+
+    .vp-sliders-card {
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      width: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-orange);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    /* Floating Side Cards (Desktop/Tablet) */
+    .side-card {
+      position: fixed;
+      top: 52%;
+      transform: translateY(-50%);
+      z-index: 20;
+      width: 200px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+      display: none;
+    }
+
+    @media (min-width: 1024px) {
+      .side-card {
+        display: block;
+      }
+    }
+
+    .side-card-left { left: 14px; }
+    .side-card-right { right: 14px; text-align: right; top: 64%; }
+
+    .side-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .side-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .side-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .badge-ok { color: var(--accent-green); }
+    .badge-err { color: var(--accent-red); }
+    .badge-skip { color: var(--accent-amber); }
+
+    /* Bottom Typing Deck */
+    .deck-container {
+      position: fixed;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      width: min(760px, calc(100% - 20px));
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+      max-height: 68dvh;
+      overflow-y: auto;
+    }
+
+    .deck-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .deck-progress {
+      color: var(--accent-orange);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .region-pill {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-secondary);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .deck-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .quiz-input {
+      flex: 1;
+      min-width: 0;
+      background: #0d0f13;
+      color: var(--text-primary);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 15px;
+      font-family: var(--font-sans);
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .quiz-input:focus {
+      border-color: var(--accent-orange);
+      box-shadow: 0 0 0 3px var(--accent-orange-glow);
+    }
+
+    .quiz-input.correct {
+      border-color: var(--accent-green);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+
+    .quiz-input.wrong {
+      border-color: var(--accent-red);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+    }
+
+    /* High-contrast dark text on bright orange */
+    .btn-primary {
+      background: var(--accent-orange);
+      color: #111317;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 0 18px;
+      font-size: 14px;
+      font-weight: 800;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .deck-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-action {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-action:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: #252a35;
+    }
+
+    .feedback-banner {
+      margin-top: 9px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 500;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .feedback-banner.visible { display: flex; }
+    .feedback-banner.success {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+    .feedback-banner.error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+    .feedback-banner.info {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+    }
+
+    /* Mode 2 Fiche complète */
+    .fiche-panel {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .fiche-panel.visible { display: block; }
+
+    .fiche-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .fiche-grid { grid-template-columns: 1fr 1fr; }
+      .fiche-full { grid-column: 1 / -1; }
+    }
+
+    .fiche-field label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+
+    .fiche-field textarea,
+    .fiche-field input {
+      width: 100%;
+      background: #0d0f13;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      outline: none;
+      resize: vertical;
+    }
+
+    .fiche-field textarea:focus,
+    .fiche-field input:focus {
+      border-color: var(--accent-orange);
+    }
+
+    .fiche-compare {
+      display: none;
+      margin-top: 10px;
+      background: #0d0f13;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      gap: 8px;
+      flex-direction: column;
+    }
+
+    .fiche-compare.visible { display: flex; }
+
+    .compare-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    @media (min-width: 640px) {
+      .compare-row { grid-template-columns: 1fr 1fr; }
+    }
+
+    .compare-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .compare-col-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .compare-text {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    mark.kw-match {
+      background: rgba(16, 185, 129, 0.25);
+      color: #6ee7b7;
+      padding: 0 3px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    .self-grade-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn-grade-ok {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: var(--radius-sm);
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-grade-ko {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: var(--radius-sm);
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Center Loading / File Fallback Overlay */
+    .overlay-center {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(12, 14, 18, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .overlay-center.hidden { display: none; }
+
+    .loader-card {
+      width: min(480px, 100%);
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .loader-card h2 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .loader-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 16px; }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-orange), #ff8a4c);
+      transition: width 0.15s ease;
+    }
+
+    .file-upload-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--accent-orange);
+      color: #111317;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 12px 20px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      box-shadow: 0 6px 20px var(--accent-orange-glow);
+    }
+
+    .file-upload-input { display: none; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(10, 12, 16, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.visible { display: flex; }
+
+    .modal-box {
+      width: min(860px, 100%);
+      max-height: 88dvh;
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+    }
+
+    .modal-head h3 { font-size: 15px; font-weight: 700; }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .diag-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .stat-num {
+      font-size: 19px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--accent-orange);
+    }
+
+    .stat-lbl { font-size: 11px; color: var(--text-secondary); }
+
+    .diag-note {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .diag-list {
+      background: #0d0f13;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      margin-bottom: 14px;
+    }
+
+    .diag-item {
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .review-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+
+    .review-table th,
+    .review-table td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+
+    .review-table th {
+      color: var(--text-secondary);
+      font-size: 11px;
+      text-transform: uppercase;
+      background: var(--bg-elevated);
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport-wrap">
+    <canvas id="webgl-canvas"></canvas>
+  </div>
+
+  <!-- 3D Floating Callout Pin -->
+  <div id="callout-layer">
+    <svg id="callout-svg">
+      <circle id="callout-dot" cx="-20" cy="-20" r="4.5" fill="#ff5a1f" stroke="#111317" stroke-width="2" style="display:none;" />
+      <polyline id="callout-line" points="" fill="none" stroke="#ff5a1f" stroke-width="1.75" stroke-dasharray="4 3" style="display:none;" />
+    </svg>
+    <div id="callout-tag">
+      <div class="callout-title" id="callout-name"></div>
+      <div class="callout-sub" id="callout-nerve"></div>
+    </div>
+  </div>
+
+  <!-- Neighbor Click-to-Peek Tooltip -->
+  <div id="peek-tooltip"></div>
+
+  <!-- Top Header Bar -->
+  <header class="top-bar">
+    <div class="top-bar-row">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">AnatoQuiz 3D • Membre Supérieur</div>
+          <div class="brand-sub">Constantine 3 • 45 muscles</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="record-pill" id="record-pill">🏆 Record : --:--</span>
+        <button id="btn-toggle-header" class="btn-collapse-header" type="button">⚙️ Menu</button>
+      </div>
+    </div>
+
+    <div class="top-controls mobile-collapsed" id="top-controls">
+      <select id="region-filter" class="control-select" aria-label="Filtrer par région">
+        <option value="ALL">Tout le membre supérieur (45)</option>
+        <option value="EPAULE_BRAS">Épaule &amp; Bras (15)</option>
+        <option value="AVANT_BRAS_ANT">Avant-bras — Antérieur (8)</option>
+        <option value="AVANT_BRAS_LAT_POST">Avant-bras — Latéral &amp; Postérieur (12)</option>
+        <option value="MAIN">Main (10)</option>
+      </select>
+
+      <div class="mode-switcher" role="group" aria-label="Mode de quiz">
+        <button id="btn-mode-1" class="mode-btn active" type="button">Mode 1 : Rapide</button>
+        <button id="btn-mode-2" class="mode-btn" type="button">Mode 2 : Fiche complète</button>
+      </div>
+
+      <button id="btn-diagnostic" class="btn-ghost" type="button">🩺 Diagnostic 3D</button>
+    </div>
+  </header>
+
+  <!-- Viewport Quick Controls -->
+  <div class="viewport-actions">
+    <button id="btn-turntable" class="vp-btn" type="button">🔄 Rotation 360°</button>
+    <button id="btn-layer-peel" class="vp-btn" type="button">🧅 Écarter les couches</button>
+    <button id="btn-flip-view" class="vp-btn" type="button">↔️ Ant / Post</button>
+    <button id="btn-toggle-neighbors" class="vp-btn" type="button">👁️ Voisins : Transparents</button>
+    <button id="btn-recenter" class="vp-btn" type="button">🎯 Recentrer</button>
+
+    <div class="vp-sliders-card">
+      <div class="slider-row">
+        <div class="slider-label"><span>Opacité des os</span><span id="val-bone-opacity">85 %</span></div>
+        <input id="slider-bone-opacity" type="range" min="0" max="100" value="85" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Muscles voisins</span><span id="val-neighbor-opacity">14 %</span></div>
+        <input id="slider-neighbor-opacity" type="range" min="0" max="60" value="14" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Side Cards -->
+  <aside class="side-card side-card-left" id="side-prev">
+    <div class="side-label">PRÉCÉDENT (Terminé)</div>
+    <div class="side-value" id="prev-muscle-name">—</div>
+    <div class="side-meta" id="prev-muscle-status">En attente</div>
+  </aside>
+
+  <aside class="side-card side-card-right" id="side-next">
+    <div class="side-label">À SUIVRE</div>
+    <div class="side-value" id="next-question-idx">Question 2 / 45</div>
+    <div class="side-meta" id="next-question-region">Membre supérieur</div>
+  </aside>
+
+  <!-- Bottom Typing Deck -->
+  <main class="deck-container" id="quiz-deck">
+    <div class="deck-header">
+      <div class="deck-progress">
+        <span id="deck-counter">NOMMEZ-LE • 1 / 45</span>
+        <span class="region-pill" id="deck-region-pill">Épaule &amp; Bras</span>
+      </div>
+      <div class="deck-stats">
+        <span id="deck-timer">⏱ 00:00</span>
+        <span id="deck-score">Score : 0 / 0</span>
+      </div>
+    </div>
+
+    <div class="input-row">
+      <input
+        id="muscle-input"
+        class="quiz-input"
+        type="text"
+        placeholder="Tapez le nom français du muscle en surbrillance…"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+      />
+      <button id="btn-submit" class="btn-primary" type="button">Vérifier</button>
+    </div>
+
+    <div class="deck-actions">
+      <div class="action-group">
+        <button id="btn-hint" class="btn-action" type="button">💡 Indice</button>
+        <button id="btn-reveal" class="btn-action" type="button">👁️ Révéler (Tab)</button>
+        <button id="btn-skip" class="btn-action" type="button">⏭️ Passer</button>
+      </div>
+      <div class="action-group">
+        <button id="btn-restart" class="btn-action" type="button">↻ Recommencer</button>
+      </div>
+    </div>
+
+    <div id="feedback-banner" class="feedback-banner">
+      <span id="feedback-text"></span>
+      <button id="btn-next-after-reveal" class="btn-action" type="button" style="display:none;">Suivant →</button>
+    </div>
+
+    <!-- Mode 2: Fiche complète -->
+    <section id="fiche-panel" class="fiche-panel">
+      <div class="fiche-grid">
+        <div class="fiche-field">
+          <label for="input-origine">Origine</label>
+          <textarea id="input-origine" rows="2" placeholder="Repères osseux d'origine…"></textarea>
+        </div>
+        <div class="fiche-field">
+          <label for="input-terminaison">Terminaison</label>
+          <textarea id="input-terminaison" rows="2" placeholder="Insertion distale…"></textarea>
+        </div>
+        <div class="fiche-field fiche-full">
+          <label for="input-innervation">Innervation</label>
+          <input id="input-innervation" type="text" placeholder="Ex : nerf médian, nerf radial, nerf ulnaire…" />
+        </div>
+      </div>
+      <div class="deck-actions" style="margin-top:9px;">
+        <button id="btn-check-fiche" class="btn-primary" type="button" style="padding:8px 16px;font-size:13px;">Vérifier la fiche</button>
+        <span id="nerve-grade-badge" style="font-size:12.5px;font-weight:600;"></span>
+      </div>
+
+      <div id="fiche-compare" class="fiche-compare">
+        <div class="compare-row">
+          <div>
+            <div class="compare-col-title">Votre Origine</div>
+            <div class="compare-text" id="cmp-user-origine"></div>
+          </div>
+          <div>
+            <div class="compare-col-title">Origine (Polycopié)</div>
+            <div class="compare-text" id="cmp-ref-origine"></div>
+          </div>
+        </div>
+        <div class="compare-row">
+          <div>
+            <div class="compare-col-title">Votre Terminaison</div>
+            <div class="compare-text" id="cmp-user-terminaison"></div>
+          </div>
+          <div>
+            <div class="compare-col-title">Terminaison (Polycopié)</div>
+            <div class="compare-text" id="cmp-ref-terminaison"></div>
+          </div>
+        </div>
+        <div class="compare-row">
+          <div>
+            <div class="compare-col-title">Innervation (Polycopié)</div>
+            <div class="compare-text" id="cmp-ref-innervation"></div>
+          </div>
+          <div>
+            <div class="compare-col-title">Action (Polycopié)</div>
+            <div class="compare-text" id="cmp-ref-action"></div>
+          </div>
+        </div>
+        <div class="self-grade-bar">
+          <button id="btn-grade-ok" class="btn-grade-ok" type="button">J'ai bon ✓</button>
+          <button id="btn-grade-ko" class="btn-grade-ko" type="button">À revoir ✗</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Loading / Local File Fallback Overlay -->
+  <div id="loader-overlay" class="overlay-center">
+    <div class="loader-card">
+      <h2 id="loader-title">Chargement du modèle 3D…</h2>
+      <p id="loader-desc">Tentative de chargement automatique de <code>./membre_superieur.glb</code></p>
+      <div class="progress-track" id="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div id="progress-pct" style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);margin-bottom:14px;">0 %</div>
+
+      <div id="fallback-box" style="display:none;margin-top:8px;">
+        <p style="color:#fca5a5;margin-bottom:14px;" id="fallback-reason">
+          Impossible de charger automatiquement <code>./membre_superieur.glb</code> (ouverture locale <code>file://</code> ou fichier absent). Sélectionnez votre fichier <code>.glb</code> ci-dessous :
+        </p>
+        <label class="file-upload-label" for="glb-file-input">
+          📂 Charger membre_superieur.glb
+        </label>
+        <input id="glb-file-input" class="file-upload-input" type="file" accept=".glb,.gltf" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Diagnostic 3D Modal -->
+  <div id="diag-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🩺 Diagnostic 3D — Maillages détectés</h3>
+        <button id="btn-close-diag" class="btn-ghost" type="button">Fermer</button>
+      </div>
+      <div class="modal-body">
+        <div id="diag-bone-warning" class="diag-note">
+          0 os détectés dans ce .glb — exportez le squelette avec les muscles dans Blender pour les afficher.
+        </div>
+
+        <div class="diag-stats">
+          <div class="stat-box">
+            <div class="stat-num" id="diag-total-meshes">0</div>
+            <div class="stat-lbl">Maillages totaux (.glb)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="diag-matched-muscles">0 / 45</div>
+            <div class="stat-lbl">Muscles reconnus</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="diag-bones-count">0</div>
+            <div class="stat-lbl">Os détectés</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="diag-unmatched-count">0</div>
+            <div class="stat-lbl">Exclus / Masqués</div>
+          </div>
+        </div>
+
+        <div id="diag-missing-box" style="display:none;margin-bottom:12px;">
+          <div style="font-weight:700;margin-bottom:4px;color:#fbbf24;">⚠️ Muscles cibles manquants (0 maillage associé)</div>
+          <div class="diag-list" id="diag-missing-muscles" style="max-height:110px;"></div>
+        </div>
+
+        <div style="font-weight:700;margin-bottom:6px;color:#93c5fd;">🔎 Vérification maillages "radialis"</div>
+        <div class="diag-list" id="diag-radialis-list" style="max-height:130px;">Aucun maillage radialis détecté.</div>
+
+        <div style="font-weight:700;margin-bottom:6px;color:#e5e7eb;">🦴 Os du membre supérieur détectés</div>
+        <div class="diag-list" id="diag-bones-list" style="max-height:140px;">Aucun modèle chargé.</div>
+
+        <div style="font-weight:700;margin-bottom:6px;color:#6ee7b7;">✅ Maillages musculaires associés (côté droit)</div>
+        <div class="diag-list" id="diag-matched-list">Aucun modèle chargé.</div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+          <span style="font-weight:700;color:#fca5a5;">🚫 Exclus / Masqués</span>
+          <input id="diag-search-excluded" type="text" placeholder="Filtrer les maillages exclus…" style="background:#0d0f13;color:#f3f4f6;border:1px solid rgba(255,255,255,0.18);border-radius:6px;padding:4px 8px;font-size:12px;width:220px;outline:none;" />
+        </div>
+        <div class="diag-list" id="diag-unmatched-list">Aucun modèle chargé.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- End of Session Summary Modal -->
+  <div id="summary-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📊 Bilan de la session</h3>
+        <button id="btn-close-summary" class="btn-ghost" type="button">Fermer</button>
+      </div>
+      <div class="modal-body">
+        <div class="diag-stats">
+          <div class="stat-box">
+            <div class="stat-num" id="sum-accuracy">0 %</div>
+            <div class="stat-lbl">Précision</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="sum-score">0 / 0</div>
+            <div class="stat-lbl">Score</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="sum-time">00:00</div>
+            <div class="stat-lbl">Temps total</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button id="btn-replay-errors" class="btn-primary" type="button" style="padding:9px 16px;">Rejouer les erreurs</button>
+          <button id="btn-new-session" class="btn-ghost" type="button">Nouvelle session complète</button>
+        </div>
+
+        <table class="review-table">
+          <thead>
+            <tr>
+              <th>Muscle</th>
+              <th>Région</th>
+              <th>Résultat</th>
+              <th>Innervation &amp; Action (Cours)</th>
+            </tr>
+          </thead>
+          <tbody id="sum-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+    // =========================================================================
+    // 1. CURRICULUM DATA — STRICTLY EXTRACTED FROM ATTACHED CONSTANTINE 3 PDFs
+    // =========================================================================
+    const MUSCLES_DATA = [
+      // --- ÉPAULE & BRAS (15) ---
+      {
+        id: 'grand_pectoral',
+        name: 'Grand pectoral',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'ANT',
+        synonyms: ['grand pectoral', 'pectoralis major', 'm grand pectoral'],
+        aliases: ['pectoralis major', 'grand pectoral', 'm pectoralis major'],
+        origine: '03 chefs : Chef claviculaire : les 2/3 internes du bord antérieur de la clavicule. Chef sterno costal : la face antérieure du sternum et les 6 premiers cartilages costaux. Chef abdominal : la gaine du muscle droit de l’abdomen.',
+        terminaison: 'bord latéral du sillon inter tuberculaire.',
+        innervation: 'nerfs pectoraux médial et latéral (branche collatérale du plexus brachial).',
+        nerveKeywords: ['pectoraux medial et lateral', 'pectoral medial', 'pectoral lateral'],
+        action: 'adducteur et rotateur médial du bras.'
+      },
+      {
+        id: 'petit_pectoral',
+        name: 'Petit pectoral',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'ANT',
+        synonyms: ['petit pectoral', 'pectoralis minor'],
+        aliases: ['pectoralis minor', 'petit pectoral'],
+        origine: '3ème, 4ème ,5ème cotes.',
+        terminaison: 'processus coracoïde.',
+        innervation: 'nerf pectoral médial (branche collatéral du plexus brachial).',
+        nerveKeywords: ['pectoral medial'],
+        action: 'abaisse le processus coracoïde ou remonte les cotes.'
+      },
+      {
+        id: 'subclavier',
+        name: 'Subclavier',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'ANT',
+        synonyms: ['subclavier', 'sub clavier', 'sous clavier', 'subclavius'],
+        aliases: ['subclavius', 'subclavier', 'sub clavier', 'sous clavier'],
+        origine: 'la 1ère cote.',
+        terminaison: 'sillon sub clavier au niveau de la face inférieure de la clavicule.',
+        innervation: 'nerf sub clavier (branche collatérale du plexus brachial).',
+        nerveKeywords: ['sub clavier', 'subclavier', 'sous clavier'],
+        action: 'abaisse la clavicule ou remonte la 1ère cote.'
+      },
+      {
+        id: 'dentele_anterieur',
+        name: 'Dentelé antérieur',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'LAT',
+        synonyms: ['dentele anterieur', 'grand dentele', 'serratus anterior'],
+        aliases: ['serratus anterior', 'dentele anterieur', 'grand dentele'],
+        origine: 'les dix 1ères cotes.',
+        terminaison: 'bord médial de la scapula.',
+        innervation: 'nerf thoracique long (branche collatérale du plexus brachial).',
+        nerveKeywords: ['thoracique long'],
+        action: 'glissement de la scapula contre le thorax.'
+      },
+      {
+        id: 'deltoide',
+        name: 'Deltoïde',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'LAT',
+        synonyms: ['deltoide', 'deltoid', 'deltoideus'],
+        aliases: ['deltoid', 'deltoideus', 'deltoide'],
+        origine: '1/3 latéral de la clavicule, acromion et épine de la scapula.',
+        terminaison: 'face antéro- latérale de l’humérus au niveau du v deltoïdien.',
+        innervation: 'nerf axillaire.',
+        nerveKeywords: ['axillaire'],
+        action: 'abducteur du bras et accessoirement anté-pulseur et rétro-pulseur.'
+      },
+      {
+        id: 'subscapulaire',
+        name: 'Subscapulaire',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'ANT',
+        synonyms: ['subscapulaire', 'sub scapulaire', 'sous scapulaire', 'subscapularis'],
+        aliases: ['subscapularis', 'subscapulaire', 'sub scapulaire', 'sous scapulaire'],
+        origine: 'fosse sub scapulaire.',
+        terminaison: 'tubercule mineur de l’humérus.',
+        innervation: 'nerf sub scapulaire (branche collatérale du plexus brachial).',
+        nerveKeywords: ['sub scapulaire', 'subscapulaire', 'sous scapulaire'],
+        action: 'rotateur médial du bras.'
+      },
+      {
+        id: 'supra_epineux',
+        name: 'Supra-épineux',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'POST',
+        synonyms: ['supra epineux', 'sus epineux', 'supraspinatus'],
+        aliases: ['supraspinatus', 'supra epineux', 'sus epineux'],
+        origine: '2/3 médiaux de la fosse supra épineuse.',
+        terminaison: 'la facette supérieure du tubercule majeur de l’humérus.',
+        innervation: 'nerf supra scapulaire (branche collatérale du plexus brachial).',
+        nerveKeywords: ['supra scapulaire', 'suprascapulaire', 'sus scapulaire'],
+        action: 'rotateur latéral et abducteur du bras.'
+      },
+      {
+        id: 'infra_epineux',
+        name: 'Infra-épineux',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'POST',
+        synonyms: ['infra epineux', 'sous epineux', 'infraspinatus'],
+        aliases: ['infraspinatus', 'infra epineux', 'sous epineux'],
+        origine: 'fosse infra épineuse.',
+        terminaison: 'la face postérieure du tubercule majeur de l’humérus.',
+        innervation: 'nerf supra scapulaire (branche collatérale du plexus brachial).',
+        nerveKeywords: ['supra scapulaire', 'suprascapulaire', 'sus scapulaire'],
+        action: 'rotateur latéral du bras.'
+      },
+      {
+        id: 'petit_rond',
+        name: 'Petit rond',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'POST',
+        synonyms: ['petit rond', 'teres minor'],
+        aliases: ['teres minor', 'petit rond'],
+        origine: 'bord latéral de la scapula.',
+        terminaison: 'la facette inférieure du tubercule majeur de l’humérus.',
+        innervation: 'nerf axillaire.',
+        nerveKeywords: ['axillaire'],
+        action: 'rotateur latéral du bras et adducteur accessoire.'
+      },
+      {
+        id: 'grand_rond',
+        name: 'Grand rond',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'POST',
+        synonyms: ['grand rond', 'teres major'],
+        aliases: ['teres major', 'grand rond'],
+        origine: 'bord latéral et angle inférieur de la scapula.',
+        terminaison: 'bord médial du sillon inter tuberculaire.',
+        innervation: 'nerf du grand rond (branche collatérale du plexus brachial).',
+        nerveKeywords: ['grand rond', 'subscapulaire inferieur'],
+        action: 'adducteur et rotateur médial du bras.'
+      },
+      {
+        id: 'grand_dorsal',
+        name: 'Grand dorsal',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'POST',
+        synonyms: ['grand dorsal', 'latissimus dorsi'],
+        aliases: ['latissimus dorsi', 'grand dorsal'],
+        origine: 'les crêtes iliaques et sacrales médiales, processus épineux et ligaments inter épineux, angle inférieur de la scapula.',
+        terminaison: 'la crête du tubercule mineur de l’humérus et le fond du sillon inter tuberculaire.',
+        innervation: 'nerf thoaco dorsal (branche collatérale du plexus brachial).',
+        nerveKeywords: ['thoaco dorsal', 'thoraco dorsal', 'thoracodorsal'],
+        action: 'adducteur et rotateur médial du bras.'
+      },
+      {
+        id: 'biceps_brachial',
+        name: 'Biceps brachial',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'ANT',
+        synonyms: ['biceps brachial', 'biceps', 'biceps brachii'],
+        aliases: ['biceps brachii', 'biceps brachial'],
+        origine: 'chef long : tubercule supra glénoïdien de la scapula. Chef court : processus coracoïde de la scapula.',
+        terminaison: 'par un tendon terminal sur la tubérosité radiale (tubérosité bicipitale).',
+        innervation: 'nerf musculo cutané.',
+        nerveKeywords: ['musculo cutane', 'musculocutane'],
+        action: 'fléchisseur de l’avant-bras, supinateur de l’avant-bras en pronation.'
+      },
+      {
+        id: 'coraco_brachial',
+        name: 'Coraco-brachial',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'ANT',
+        synonyms: ['coraco brachial', 'coracobrachial', 'coracobrachialis'],
+        aliases: ['coracobrachialis', 'coraco brachial', 'coracobrachial'],
+        origine: 'processus coracoïde de la scapula.',
+        terminaison: 'face antéro- médiale de l’humérus.',
+        innervation: 'nerf musculo cutané.',
+        nerveKeywords: ['musculo cutane', 'musculocutane'],
+        action: 'propulseur et adducteur du bras.'
+      },
+      {
+        id: 'brachial',
+        name: 'Brachial',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'ANT',
+        synonyms: ['brachial', 'brachial anterieur', 'brachialis'],
+        aliases: ['brachialis', 'brachial anterieur', 'brachial'],
+        origine: 'moitié inférieure des faces médiale et latérale de l’humérus.',
+        terminaison: 'processus coronoïde de l’ulna.',
+        innervation: 'nerf musculo cutané.',
+        nerveKeywords: ['musculo cutane', 'musculocutane'],
+        action: 'fléchisseur de l’avant-bras.'
+      },
+      {
+        id: 'triceps_brachial',
+        name: 'Triceps brachial',
+        region: 'EPAULE_BRAS',
+        regionLabel: 'Épaule & Bras',
+        viewAxis: 'POST',
+        synonyms: ['triceps brachial', 'triceps', 'triceps brachii'],
+        aliases: ['triceps brachii', 'triceps brachial'],
+        origine: 'chef long : tubercule infra glénoïdal de la scapula. Chefs médial et latéral : face postérieure de l’humérus.',
+        terminaison: 'par un tendon terminal sur l’olécrane.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'extenseur du coude.'
+      },
+
+      // --- AVANT-BRAS — LOGE ANTÉRIEURE (8) ---
+      {
+        id: 'rond_pronateur',
+        name: 'Rond pronateur',
+        region: 'AVANT_BRAS_ANT',
+        regionLabel: 'Avant-bras — Antérieur',
+        viewAxis: 'ANT',
+        synonyms: ['rond pronateur', 'pronator teres'],
+        aliases: ['pronator teres', 'rond pronateur'],
+        origine: '02 chefs : Chef huméral : épicondyle médial. Chef ulnaire : processus coronoïde.',
+        terminaison: 'face latérale du radius.',
+        innervation: 'nerf médian.',
+        nerveKeywords: ['median'],
+        action: 'pronation, flexion de l’avant-bras.'
+      },
+      {
+        id: 'flechisseur_radial_carpe',
+        name: 'Fléchisseur radial du carpe',
+        region: 'AVANT_BRAS_ANT',
+        regionLabel: 'Avant-bras — Antérieur',
+        viewAxis: 'ANT',
+        synonyms: ['flechisseur radial du carpe', 'grand palmaire', 'flexor carpi radialis'],
+        aliases: ['flexor carpi radialis', 'flechisseur radial du carpe', 'grand palmaire'],
+        origine: 'épicondyle médial.',
+        terminaison: 'base du 2ème métacarpien.',
+        innervation: 'nerf médian.',
+        nerveKeywords: ['median'],
+        action: 'flexion du poignet, abduction de la main.'
+      },
+      {
+        id: 'long_palmaire',
+        name: 'Long palmaire',
+        region: 'AVANT_BRAS_ANT',
+        regionLabel: 'Avant-bras — Antérieur',
+        viewAxis: 'ANT',
+        synonyms: ['long palmaire', 'petit palmaire', 'palmaris longus'],
+        aliases: ['palmaris longus', 'long palmaire', 'petit palmaire'],
+        origine: 'épicondyle médial.',
+        terminaison: 'aponévrose palmaire moyenne.',
+        innervation: 'nerf médian.',
+        nerveKeywords: ['median'],
+        action: 'flexion du poignet.'
+      },
+      {
+        id: 'flechisseur_ulnaire_carpe',
+        name: 'Fléchisseur ulnaire du carpe',
+        region: 'AVANT_BRAS_ANT',
+        regionLabel: 'Avant-bras — Antérieur',
+        viewAxis: 'ANT',
+        synonyms: ['flechisseur ulnaire du carpe', 'cubital anterieur', 'flexor carpi ulnaris'],
+        aliases: ['flexor carpi ulnaris', 'flechisseur ulnaire du carpe', 'cubital anterieur'],
+        origine: 'épicondyle médial.',
+        terminaison: 'pisiforme.',
+        innervation: 'nerf ulnaire.',
+        nerveKeywords: ['ulnaire', 'cubital'],
+        action: 'flexion et adduction du poignet.'
+      },
+      {
+        id: 'flechisseur_superficiel_doigts',
+        name: 'Fléchisseur superficiel des doigts',
+        region: 'AVANT_BRAS_ANT',
+        regionLabel: 'Avant-bras — Antérieur',
+        viewAxis: 'ANT',
+        synonyms: ['flechisseur superficiel des doigts', 'flechisseur commun superficiel des doigts', 'flexor digitorum superficialis', 'flexor digitorum sublimis'],
+        aliases: ['flexor digitorum superficialis', 'flexor digitorum sublimis', 'flechisseur superficiel des doigts'],
+        origine: 'Chef huméro ulnaire : processus coronoïde de l’ulna et épicondyle médial de l’humérus. Chef radial : bord antérieur du radius.',
+        terminaison: 'bords des phalanges moyennes des 4 derniers doigts.',
+        innervation: 'nerf médian.',
+        nerveKeywords: ['median'],
+        action: 'flexion des phalanges des doigts et de la main.'
+      },
+      {
+        id: 'flechisseur_profond_doigts',
+        name: 'Fléchisseur profond des doigts',
+        region: 'AVANT_BRAS_ANT',
+        regionLabel: 'Avant-bras — Antérieur',
+        viewAxis: 'ANT',
+        synonyms: ['flechisseur profond des doigts', 'flechisseur commun profond des doigts', 'flexor digitorum profundus'],
+        aliases: ['flexor digitorum profundus', 'flechisseur profond des doigts'],
+        origine: 'faces antérieure et médiale de l’ulna et la membrane interosseuse antébrachiale.',
+        terminaison: 'base des phalanges distales des 4 derniers doigts.',
+        innervation: 'les deux faisceaux latéraux : nerf médian, les deux faisceaux médiaux : nerf ulnaire.',
+        nerveKeywords: ['median', 'ulnaire'],
+        action: 'flexion des phalanges des doigts et flexion de la main.'
+      },
+      {
+        id: 'long_flechisseur_pouce',
+        name: 'Long fléchisseur du pouce',
+        region: 'AVANT_BRAS_ANT',
+        regionLabel: 'Avant-bras — Antérieur',
+        viewAxis: 'ANT',
+        synonyms: ['long flechisseur du pouce', 'flexor pollicis longus'],
+        aliases: ['flexor pollicis longus', 'long flechisseur du pouce'],
+        origine: 'face antérieure du radius.',
+        terminaison: 'base de la phalange distale du 1er doigt.',
+        innervation: 'nerf médian.',
+        nerveKeywords: ['median'],
+        action: 'flexion des phalanges du pouce.'
+      },
+      {
+        id: 'carre_pronateur',
+        name: 'Carré pronateur',
+        region: 'AVANT_BRAS_ANT',
+        regionLabel: 'Avant-bras — Antérieur',
+        viewAxis: 'ANT',
+        synonyms: ['carre pronateur', 'pronator quadratus'],
+        aliases: ['pronator quadratus', 'carre pronateur'],
+        origine: '¼ inférieur de la face antérieure de l’ulna.',
+        terminaison: '¼ inférieur de la face antérieure du radius.',
+        innervation: 'nerf médian.',
+        nerveKeywords: ['median'],
+        action: 'pronation de l’avant-bras et de la main.'
+      },
+
+      // --- AVANT-BRAS — LOGES LATÉRALE ET POSTÉRIEURE (12) ---
+      {
+        id: 'brachioradial',
+        name: 'Brachioradial',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'LAT',
+        synonyms: ['brachioradial', 'brachio radial', 'long supinateur', 'brachioradialis'],
+        aliases: ['brachioradialis', 'brachioradial', 'brachio radial', 'long supinateur'],
+        origine: 'bord latéral et épicondyle latéral de l’humérus.',
+        terminaison: 'bord latéral du processus styloïde du radius.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'flexion de l’avant-bras, supination après une pronation préalable.'
+      },
+      {
+        id: 'long_extenseur_radial_carpe',
+        name: 'Long extenseur radial du carpe',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'LAT',
+        synonyms: ['long extenseur radial du carpe', 'premier radial', '1er radial', 'extensor carpi radialis longus'],
+        aliases: ['extensor carpi radialis longus', 'long extenseur radial du carpe', 'premier radial'],
+        origine: 'épicondyle latéral de l’humérus.',
+        terminaison: 'base du 2ème métacarpien.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'extension et abduction de la main.'
+      },
+      {
+        id: 'court_extenseur_radial_carpe',
+        name: 'Court extenseur radial du carpe',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'LAT',
+        synonyms: ['court extenseur radial du carpe', 'deuxieme radial', '2eme radial', 'extensor carpi radialis brevis'],
+        aliases: ['extensor carpi radialis brevis', 'court extenseur radial du carpe', 'deuxieme radial'],
+        origine: 'épicondyle latéral de l’humérus.',
+        terminaison: 'base du 3ème métacarpien.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'extension et abduction de la main.'
+      },
+      {
+        id: 'supinateur',
+        name: 'Supinateur',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'POST',
+        synonyms: ['supinateur', 'court supinateur', 'supinator'],
+        aliases: ['supinator', 'supinateur', 'court supinateur'],
+        origine: 'Chef huméral (superficiel) : épicondyle latéral de l’humérus. Chef ulnaire (profond) : face postéro latérale de l’ulna.',
+        terminaison: 'face latérale du radius.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'supination de l’avant-bras.'
+      },
+      {
+        id: 'extenseur_doigts',
+        name: 'Extenseur des doigts',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'POST',
+        synonyms: ['extenseur des doigts', 'extenseur commun des doigts', 'extensor digitorum', 'extensor digitorum communis'],
+        aliases: ['extensor digitorum communis', 'extensor digitorum', 'extenseur commun des doigts', 'extenseur des doigts'],
+        origine: 'épicondyle latéral de l’humérus.',
+        terminaison: 'bases des 2ème et 3ème phalanges des 4 derniers doigts.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'extension des phalanges distales et moyennes aboutissant à l’extension des 4 derniers doigts.'
+      },
+      {
+        id: 'extenseur_petit_doigt',
+        name: 'Extenseur du petit doigt',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'POST',
+        synonyms: ['extenseur du petit doigt', 'extenseur propre du v', 'extenseur propre du 5', 'extenseur propre du petit doigt', 'extensor digiti minimi'],
+        aliases: ['extensor digiti minimi', 'extensor digiti quinti', 'extenseur du petit doigt', 'extenseur propre du v'],
+        origine: 'épicondyle latéral de l’humérus.',
+        terminaison: 'bases des 2ème et 3ème phalanges du 5ème doigt.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'extension de la phalange distale et moyenne aboutissant à l’extension du petit doigt.'
+      },
+      {
+        id: 'extenseur_ulnaire_carpe',
+        name: 'Extenseur ulnaire du carpe',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'POST',
+        synonyms: ['extenseur ulnaire du carpe', 'cubital posterieur', 'extensor carpi ulnaris'],
+        aliases: ['extensor carpi ulnaris', 'extenseur ulnaire du carpe', 'cubital posterieur'],
+        origine: 'Faisceau huméral : épicondyle latéral de l’humérus. Faisceau ulnaire : bord postérieur de l’ulna.',
+        terminaison: 'base du 5ème métacarpien.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'extension et adduction de la main.'
+      },
+      {
+        id: 'ancone',
+        name: 'Anconé',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'POST',
+        synonyms: ['ancone', 'anconeus'],
+        aliases: ['anconeus', 'ancone'],
+        origine: 'épicondyle latéral de l’humérus.',
+        terminaison: 'face postérieure et latérale de l’olécrane.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'extenseur de l’avant-bras.'
+      },
+      {
+        id: 'long_abducteur_pouce',
+        name: 'Long abducteur du pouce',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'POST',
+        synonyms: ['long abducteur du pouce', 'abductor pollicis longus'],
+        aliases: ['abductor pollicis longus', 'long abducteur du pouce'],
+        origine: 'faces postérieures du radius et de l’ulna, la membrane interosseuse antébrachiale.',
+        terminaison: 'base du 1er métacarpien.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'abduction et extension du pouce.'
+      },
+      {
+        id: 'court_extenseur_pouce',
+        name: 'Court extenseur du pouce',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'POST',
+        synonyms: ['court extenseur du pouce', 'extensor pollicis brevis'],
+        aliases: ['extensor pollicis brevis', 'court extenseur du pouce'],
+        origine: 'face postérieure du radius et la membrane interosseuse antébrachiale.',
+        terminaison: 'base de la phalange proximale du pouce.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'extension de la première phalange, puis extension et abduction du pouce.'
+      },
+      {
+        id: 'long_extenseur_pouce',
+        name: 'Long extenseur du pouce',
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'POST',
+        synonyms: ['long extenseur du pouce', 'extensor pollicis longus'],
+        aliases: ['extensor pollicis longus', 'long extenseur du pouce'],
+        origine: 'face postérieure de l’ulna, membrane interosseuse antébrachiale.',
+        terminaison: 'base de la phalange distale du pouce.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'extension de la phalange distale puis extension du pouce.'
+      },
+      {
+        id: 'extenseur_index',
+        name: "Extenseur de l'index",
+        region: 'AVANT_BRAS_LAT_POST',
+        regionLabel: 'Avant-bras — Latéral & Postérieur',
+        viewAxis: 'POST',
+        synonyms: ['extenseur de l index', 'extenseur propre de l index', 'extensor indicis'],
+        aliases: ['extensor indicis', 'extensor indicis proprius', 'extenseur de l index', 'extenseur propre de l index'],
+        origine: 'face postérieure de l’ulna, membrane interosseuse.',
+        terminaison: 'base des phalanges distale et moyenne de l’index.',
+        innervation: 'nerf radial.',
+        nerveKeywords: ['radial'],
+        action: 'extension des phalanges distale et moyenne puis extension de l’index.'
+      },
+
+      // --- MAIN — THÉNAR, HYPOTHÉNAR ET LOGE MOYENNE (11) ---
+      {
+        id: 'court_abducteur_pouce',
+        name: 'Court abducteur du pouce',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'ANT',
+        synonyms: ['court abducteur du pouce', 'abductor pollicis brevis'],
+        aliases: ['abductor pollicis brevis', 'court abducteur du pouce'],
+        origine: 'tubercule du scaphoïde et la face antérieure du rétinaculum des fléchisseurs.',
+        terminaison: 'base de la phalange proximale du pouce.',
+        innervation: 'nerf médian.',
+        nerveKeywords: ['median'],
+        action: 'abduction du pouce.'
+      },
+      {
+        id: 'opposant_pouce',
+        name: 'Opposant du pouce',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'ANT',
+        synonyms: ['opposant du pouce', 'opponens pollicis'],
+        aliases: ['opponens pollicis', 'opposant du pouce'],
+        origine: 'tubercule du trapèze et rétinaculum des fléchisseurs.',
+        terminaison: 'bord latéral du 1er métacarpien.',
+        innervation: 'nerf médian.',
+        nerveKeywords: ['median'],
+        action: 'opposition du pouce.'
+      },
+      {
+        id: 'court_flechisseur_pouce',
+        name: 'Court fléchisseur du pouce',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'ANT',
+        synonyms: ['court flechisseur du pouce', 'flexor pollicis brevis'],
+        aliases: ['flexor pollicis brevis', 'court flechisseur du pouce'],
+        origine: 'Chef superficiel : tubercule du trapèze et rétinaculum des fléchisseurs. Chef profond : trapézoïde et capitatum.',
+        terminaison: 'base de la phalange proximale du pouce.',
+        innervation: 'chef superficiel : nerf médian. Chef profond : nerf ulnaire.',
+        nerveKeywords: ['median', 'ulnaire'],
+        action: 'flexion de la phalange proximale puis flexion du pouce, adduction du pouce.'
+      },
+      {
+        id: 'adducteur_pouce',
+        name: 'Adducteur du pouce',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'ANT',
+        synonyms: ['adducteur du pouce', 'adductor pollicis'],
+        aliases: ['adductor pollicis', 'adducteur du pouce'],
+        origine: 'Chef oblique : trapézoïde et capitatum. Chef transverse : 2ème et 3ème métacarpiens.',
+        terminaison: 'base de la phalange proximale du pouce.',
+        innervation: 'nerf ulnaire.',
+        nerveKeywords: ['ulnaire', 'cubital'],
+        action: 'adduction du pouce.'
+      },
+      {
+        id: 'abducteur_petit_doigt',
+        name: 'Abducteur du petit doigt',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'ANT',
+        synonyms: ['abducteur du petit doigt', 'abductor digiti minimi'],
+        aliases: ['abductor digiti minimi', 'abductor digiti quinti', 'abducteur du petit doigt'],
+        origine: 'pisiforme, rétinaculum des fléchisseurs.',
+        terminaison: 'base de la phalange proximale du petit doigt.',
+        innervation: 'nerf ulnaire.',
+        nerveKeywords: ['ulnaire', 'cubital'],
+        action: 'abduction du petit doigt.'
+      },
+      {
+        id: 'court_flechisseur_petit_doigt',
+        name: 'Court fléchisseur du petit doigt',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'ANT',
+        synonyms: ['court flechisseur du petit doigt', 'flexor digiti minimi brevis', 'flexor digiti minimi'],
+        aliases: ['flexor digiti minimi brevis', 'flexor digiti minimi', 'court flechisseur du petit doigt'],
+        origine: 'hamulus du hamatum , rétinaculum des fléchisseurs.',
+        terminaison: 'base de la phalange proximale du petit doigt.',
+        innervation: 'nerf ulnaire.',
+        nerveKeywords: ['ulnaire', 'cubital'],
+        action: 'flexion de la phalange proximale sur le métacarpien, puis flexion du petit doigt.'
+      },
+      {
+        id: 'opposant_petit_doigt',
+        name: 'Opposant du petit doigt',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'ANT',
+        synonyms: ['opposant du petit doigt', 'opponens digiti minimi'],
+        aliases: ['opponens digiti minimi', 'opponens digiti quinti', 'opposant du petit doigt'],
+        origine: 'hamulus de l’hamatum, rétinaculum des fléchisseurs.',
+        terminaison: 'bord médial du 5ème métacarpien.',
+        innervation: 'nerf ulnaire.',
+        nerveKeywords: ['ulnaire', 'cubital'],
+        action: 'opposition du petit doigt avec le pouce.'
+      },
+      {
+        id: 'lombricaux',
+        name: 'Lombricaux',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'ANT',
+        synonyms: ['lombricaux', 'lombrical', 'muscles lombricaux', 'lumbrical', 'lumbricals', 'lumbricales'],
+        aliases: ['lumbricales', 'lumbricals', 'lumbrical', 'lombricaux', 'lombrical'],
+        origine: 'tendons du muscle fléchisseur profond des doigts.',
+        terminaison: 'tendons du muscle extenseur des doigts.',
+        innervation: '1er et 2ème lombricaux : nerf médian. 3ème et 4ème lombricaux : nerf ulnaire.',
+        nerveKeywords: ['median', 'ulnaire'],
+        action: 'flexion de la phalange proximale P1, extension de la phalange moyenne P2 et distale P3.'
+      },
+      {
+        id: 'interosseux_palmaires',
+        name: 'Interosseux palmaires',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'ANT',
+        synonyms: ['interosseux palmaires', 'inter osseux palmaires', 'palmar interossei'],
+        aliases: ['palmar interossei', 'palmar interosseous', 'interossei palmares', 'interosseux palmaires', 'inter osseux palmaires'],
+        origine: 'faces axiales du 1er, 2ème, 4ème et 5ème métacarpiens.',
+        terminaison: 'bases des phalanges proximales des 1ère ,2ème ,4ème et 5ème doigts et tendon extenseur homologue.',
+        innervation: 'nerf ulnaire.',
+        nerveKeywords: ['ulnaire', 'cubital'],
+        action: 'même action que les lombricaux + adduction des doigts.'
+      },
+      {
+        id: 'interosseux_dorsaux',
+        name: 'Interosseux dorsaux',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'POST',
+        synonyms: ['interosseux dorsaux', 'inter osseux dorsaux', 'dorsal interossei'],
+        aliases: ['dorsal interossei', 'dorsal interosseous', 'interossei dorsales', 'interosseux dorsaux', 'inter osseux dorsaux'],
+        origine: 'faces inter osseuses des 5 métacarpiens avec une double insertion.',
+        terminaison: 'bases des phalanges proximales des 2ème ,3ème et 4ème doigts et tendon extenseur homologue.',
+        innervation: 'nerf ulnaire.',
+        nerveKeywords: ['ulnaire', 'cubital'],
+        action: 'même action que les lombricaux + abduction des doigts.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. HIERARCHICAL NAME EXTRACTION, BLACKLIST & 4-STEP CLASSIFICATION
+    // =========================================================================
+    const BLACKLIST_KEYWORDS = [
+      'foot', 'of_foot', 'toe', 'hallucis', 'extensor_digitorum_brevis',
+      'flexor_digitorum_brevis', 'plantar', 'soleus', 'gastrocnemius',
+      'tibial', 'fibular', 'peroneus', 'femor', 'vastus', 'rectus_femoris',
+      'glute', 'psoas', 'iliac', 'sartorius', 'gracilis', 'pectineus',
+      'obturator', 'piriformis', 'gemellus', 'quadratus_femoris', 'popliteus',
+      'calcane', 'tarsal', 'metatarsal', 'capitis', 'colli', 'cervicis',
+      'thoracis', 'lumborum', 'spinalis', 'interspinales', 'abdominis',
+      'obliquus', 'transversus', 'diaphragm', 'intercostal', 'masseter',
+      'temporalis', 'zygomatic', 'orbicularis', 'sternocleidomastoid',
+      'digastric', 'mylohyoid', 'stylohyoid', 'geniohyoid', 'omohyoid',
+      'sternohyoid', 'thyrohyoid', 'scalene', 'longus_capitis', 'longus_colli',
+      'trapezius', 'rhomboid', 'levator_scapulae', 'skull', 'cranium',
+      'mandible', 'maxilla', 'rib', 'costa', 'vertebra', 'sacrum', 'coccyx',
+      'pelvis', 'ilium', 'ischium', 'pubis', 'sternum', 'patella',
+      'bursa', 'ligament'
+    ];
+
+    const MUSCLE_OR_TENDON_HINTS = [
+      'muscle', 'muscul', 'tendon', 'aponeurosis', 'flexor', 'extensor',
+      'pronator', 'supinator', 'abductor', 'adductor', 'opponens',
+      'lumbrical', 'interosse', 'biceps', 'triceps', 'brachialis',
+      'brachioradialis', 'deltoid', 'pectoralis', 'subclavius', 'serratus',
+      'subscapularis', 'supraspinatus', 'infraspinatus', 'teres',
+      'latissimus', 'coracobrachialis', 'palmaris', 'anconeus', 'head_of_'
+    ];
+
+    const UPPER_LIMB_BONE_KEYWORDS = [
+      'clavicl', 'scapul', 'acromion', 'coracoid', 'glenoid',
+      'humer', 'trochlea_of_humerus', 'capitulum',
+      'radius', 'radii', 'ulna', 'olecranon', 'styloid_process',
+      'carpal', 'os_carp', 'scaphoid', 'lunat', 'triquetr', 'pisiform',
+      'trapezi', 'trapezoid', 'capitat', 'hamat',
+      'metacarp', 'phalang', 'phalanx', 'sesamoid'
+    ];
+
+    function getAnatomicalInfo(mesh, rootScene) {
+      const rawSelfName = mesh.name || '';
+      let rawParentName = '';
+      let cur = mesh.parent;
+      while (cur && cur !== rootScene) {
+        if (cur.name && cur.name.trim() && !/^(mesh|object|primitive|node)[_\s]*\d*$/i.test(cur.name.trim())) {
+          rawParentName = cur.name.trim();
+          break;
+        }
+        cur = cur.parent;
+      }
+      const combinedRaw = `${rawParentName} ${rawSelfName}`.trim();
+      return { rawSelfName, rawParentName, combinedRaw };
+    }
+
+    function ensureAncestorsVisible(mesh, rootScene) {
+      mesh.visible = true;
+      let cur = mesh.parent;
+      while (cur && cur !== rootScene) {
+        cur.visible = true;
+        cur = cur.parent;
+      }
+    }
+
+    function normalizeText(str) {
+      if (!str) return '';
+      return str
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/['’`\-_./()\[\],;:]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    const LATIN_R_WORDS = new Set([
+      'flexor', 'extensor', 'pronator', 'supinator', 'abductor', 'adductor',
+      'major', 'minor', 'anterior', 'posterior', 'inferior', 'superior',
+      'ulnar', 'palmar', 'levator', 'rotator', 'tensor', 'fléchisseur',
+      'flechisseur', 'extenseur', 'pronateur', 'supinateur', 'abducteur',
+      'adducteur', 'anterieur', 'posterieur', 'subclavier'
+    ]);
+
+    function normalizeMuscleName(rawName) {
+      if (!rawName) return '';
+      let s = rawName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      // Strip explicit side suffixes & numeric suffixes
+      s = s.replace(/(\.r|_r|_right|\.right|\bright\b)([._\s-]?\d+)?/g, ' ');
+      s = s.replace(/[._-]\d{1,3}(?=\s|$)/g, '');
+      // Strip tendon prefixes
+      s = s.replace(/tendon[_\s]+sheath[_\s]+of[_\s]+/g, ' ');
+      s = s.replace(/tendon[_\s]+of[_\s]+/g, ' ');
+      // Replace separators with spaces
+      s = s.replace(/[_\-./()\[\]]/g, ' ');
+      // Strip trailing 'r' from tokens like radialisr, brachioradialisr, muscler, dorsir, etc.
+      const tokens = s.split(/\s+/).filter(Boolean).map((tok) => {
+        if (tok.length > 2 && tok.endsWith('r') && !LATIN_R_WORDS.has(tok)) {
+          return tok.slice(0, -1);
+        }
+        return tok;
+      });
+      // Strip muscle/musculus/tendon filler tokens
+      return tokens
+        .filter((tok) => !['musculus', 'musculi', 'muscle', 'muscles', 'tendon', 'sheath', 'm', 'of'].includes(tok))
+        .join(' ')
+        .trim();
+    }
+
+    function isExplicitRightSide(nameStr) {
+      if (!nameStr) return false;
+      const s = nameStr.trim().toLowerCase();
+      if (/\.r([._\s-]?\d+)?$/i.test(s)) return true;
+      if (/(_r|_right)([._\s-]?\d+)?$/i.test(s)) return true;
+      if (/([a-z\)])r([._\s-]?\d+)?$/i.test(s) && !/(flexor|extensor|pronator|supinator|abductor|adductor|major|minor|anterior|posterior|inferior|superior|ulnar|palmar|levator|rotator|tensor)$/i.test(s)) {
+        return true;
+      }
+      return false;
+    }
+
+    function isExplicitLeftSide(nameStr) {
+      if (!nameStr) return false;
+      const s = nameStr.trim().toLowerCase();
+      if (isExplicitRightSide(s)) return false;
+      if (/\.l([._\s-]?\d+)?$/i.test(s)) return true;
+      if (/(_l|_left|\bleft_)/i.test(s)) return true;
+      if (/([a-z\)])l([._\s-]?\d+)?$/i.test(s) && !/(radial|ulnar|brachial|pectoral|dorsal|lumbrical|palmar|carp|scaphoid|lateral|medial|proximal|distal|superficial|humeral)$/i.test(s)) {
+        return true;
+      }
+      return false;
+    }
+
+    function detectChainSide(mesh, rootScene, rawParentName, rawSelfName) {
+      // Check rawParentName first, then walk full parent chain, then rawSelfName
+      const namesToCheck = [];
+      if (rawParentName) namesToCheck.push(rawParentName);
+      let cur = mesh.parent;
+      while (cur && cur !== rootScene) {
+        if (cur.name && cur.name.trim() && cur.name.trim() !== rawParentName) {
+          namesToCheck.push(cur.name.trim());
+        }
+        cur = cur.parent;
+      }
+      if (rawSelfName) namesToCheck.push(rawSelfName);
+
+      for (const n of namesToCheck) {
+        if (isExplicitRightSide(n)) return { side: 'RIGHT', detail: n };
+        if (isExplicitLeftSide(n)) return { side: 'LEFT', detail: n };
+      }
+      return { side: 'UNKNOWN', detail: '' };
+    }
+
+    function checkStepABlacklist(mesh, rootScene, rawParentName, rawSelfName, combinedRaw, boxTmp, centerTmp) {
+      const low = combinedRaw.toLowerCase().trim();
+      if (!low) return { reason: 'NON RECONNU', detail: 'nom vide' };
+
+      // 1. Check .r vs .l on parent chain / self
+      const sideInfo = detectChainSide(mesh, rootScene, rawParentName, rawSelfName);
+      if (sideInfo.side === 'LEFT') {
+        return { reason: 'LEFT', detail: sideInfo.detail };
+      }
+      if (sideInfo.side === 'UNKNOWN') {
+        // Fallback to 3D world-space bounding box center X (center.x < 0 = right side, center.x > 0.02 = left side)
+        boxTmp.setFromObject(mesh);
+        if (!boxTmp.isEmpty()) {
+          boxTmp.getCenter(centerTmp);
+          if (centerTmp.x > 0.02) {
+            return { reason: 'LEFT', detail: `bbox X=${centerTmp.x.toFixed(3)} > 0` };
+          }
+        }
+      }
+
+      // 2. Foot, Lower-Limb, Head/Neck, Trunk/Back, Bursae & Ligaments Blacklist
+      const lowUnderscore = low.replace(/\s+/g, '_');
+      for (const kw of BLACKLIST_KEYWORDS) {
+        if (low.includes(kw) || lowUnderscore.includes(kw)) {
+          return { reason: 'BLACKLIST', detail: kw };
+        }
+      }
+
+      return null;
+    }
+
+    function isMuscleOrTendon(combinedRaw) {
+      const low = combinedRaw.toLowerCase();
+      return MUSCLE_OR_TENDON_HINTS.some((h) => low.includes(h));
+    }
+
+    // Build sorted alias lookup (longest alias first)
+    const ALIAS_ENTRIES = [];
+    for (const m of MUSCLES_DATA) {
+      for (const alias of m.aliases) {
+        ALIAS_ENTRIES.push({ normAlias: normalizeText(alias), muscle: m });
+      }
+    }
+    ALIAS_ENTRIES.sort((a, b) => b.normAlias.length - a.normAlias.length);
+
+    function matchMuscleFromCombined(combinedRaw) {
+      const norm = normalizeMuscleName(combinedRaw);
+      if (!norm) return null;
+      for (const entry of ALIAS_ENTRIES) {
+        const pattern = new RegExp(`(^|\\s)${entry.normAlias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`);
+        if (pattern.test(norm)) {
+          return entry.muscle;
+        }
+      }
+      return null;
+    }
+
+    function isUpperLimbBoneName(combinedRaw) {
+      const low = combinedRaw.toLowerCase();
+      const spaced = low.replace(/[_\-.()\[\]]/g, ' ');
+      // Explicitly block any muscle/tendon/radialis/carpi words from ever matching as a bone
+      if (/(radialis|flexor|extensor|brachioradialis|carpi|muscle|muscul|tendon|aponeurosis)/i.test(spaced)) {
+        return false;
+      }
+      const cleaned = spaced.replace(/([a-z])r\b/g, '$1');
+      if (/\b(radius|radii|ulna)\b/i.test(cleaned)) {
+        return true;
+      }
+      const lowUnderscore = low.replace(/\s+/g, '_');
+      const nonRadiusKeywords = UPPER_LIMB_BONE_KEYWORDS.filter((kw) => kw !== 'radius' && kw !== 'radii' && kw !== 'ulna');
+      return nonRadiusKeywords.some((kw) => low.includes(kw) || lowUnderscore.includes(kw));
+    }
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, 3-POINT STUDIO LIGHTING & SHADERS/MATERIALS
+    // =========================================================================
+    const canvas = document.getElementById('webgl-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.01, 100);
+    camera.position.set(-0.6, 0.2, 1.4);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minPolarAngle = 0;
+    controls.maxPolarAngle = Math.PI;
+    controls.enablePan = true;
+    controls.minDistance = 0.08;
+    controls.maxDistance = 8.0;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 1.8;
+
+    // 3-Point Studio Lighting (Key, Cool Fill, Crisp Rim)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    scene.add(new THREE.HemisphereLight(0xeef4ff, 0x1e293b, 0.7));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    keyLight.position.set(1.8, 2.8, 3.2);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.85);
+    fillLight.position.set(-2.5, 0.8, 2.0);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xfef3c7, 1.1);
+    rimLight.position.set(-1.5, 2.2, -3.2);
+    scene.add(rimLight);
+
+    // Materials
+    const matActive = new THREE.MeshStandardMaterial({
+      color: 0xff5a1f,
+      emissive: 0x8a2200,
+      emissiveIntensity: 1.0,
+      roughness: 0.3,
+      metalness: 0.08,
+      transparent: false,
+      opacity: 1.0,
+      depthWrite: true,
+      side: THREE.DoubleSide
+    });
+
+    const matInactive = new THREE.MeshStandardMaterial({
+      color: 0x2b59c3,
+      emissive: 0x05102a,
+      roughness: 0.45,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+
+    const matBone = new THREE.MeshStandardMaterial({
+      color: 0xf8f9fa,
+      emissive: 0x111318,
+      roughness: 0.55,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: true,
+      side: THREE.DoubleSide
+    });
+
+    // Camera animation & Layer Peel state
+    const camAnim = {
+      active: false,
+      startTime: 0,
+      duration: 600,
+      fromPos: new THREE.Vector3(),
+      toPos: new THREE.Vector3(),
+      fromTarget: new THREE.Vector3(),
+      toTarget: new THREE.Vector3()
+    };
+
+    let layerPeelEnabled = false;
+    let peelProgress = 0; // 0 = normal, 1 = peeled outward
+    let turntableEnabled = false;
+
+    function cancelCamAnim() {
+      camAnim.active = false;
+    }
+
+    controls.addEventListener('start', cancelCamAnim);
+    renderer.domElement.addEventListener('pointerdown', cancelCamAnim, { passive: true });
+    renderer.domElement.addEventListener('touchstart', cancelCamAnim, { passive: true });
+    renderer.domElement.addEventListener('wheel', cancelCamAnim, { passive: true });
+
+    function startCameraLerp(toPos, toTarget) {
+      camAnim.fromPos.copy(camera.position);
+      camAnim.fromTarget.copy(controls.target);
+      camAnim.toPos.copy(toPos);
+      camAnim.toTarget.copy(toTarget);
+      camAnim.startTime = performance.now();
+      camAnim.active = true;
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 4. 3D CALLOUT PIN PROJECTION & ANIMATION LOOP
+    // =========================================================================
+    const calloutState = {
+      visible: false,
+      anchor3D: new THREE.Vector3()
+    };
+
+    const elCalloutDot = document.getElementById('callout-dot');
+    const elCalloutLine = document.getElementById('callout-line');
+    const elCalloutTag = document.getElementById('callout-tag');
+
+    function showCalloutPin(muscle) {
+      const meshes = muscleMeshes.get(muscle.id);
+      if (!meshes || meshes.length === 0) return;
+      const box = new THREE.Box3();
+      for (const m of meshes) box.expandByObject(m);
+      if (box.isEmpty()) return;
+
+      box.getCenter(calloutState.anchor3D);
+      document.getElementById('callout-name').textContent = muscle.name;
+      document.getElementById('callout-nerve').textContent = muscle.innervation;
+      calloutState.visible = true;
+      elCalloutTag.classList.add('visible');
+      elCalloutDot.style.display = 'block';
+      elCalloutLine.style.display = 'block';
+    }
+
+    function hideCalloutPin() {
+      calloutState.visible = false;
+      elCalloutTag.classList.remove('visible');
+      elCalloutDot.style.display = 'none';
+      elCalloutLine.style.display = 'none';
+    }
+
+    function updateCalloutProjection() {
+      if (!calloutState.visible) return;
+      const v = calloutState.anchor3D.clone().project(camera);
+      if (v.z > 1) {
+        elCalloutTag.style.opacity = '0';
+        elCalloutDot.style.opacity = '0';
+        elCalloutLine.style.opacity = '0';
+        return;
+      }
+      elCalloutTag.style.opacity = '1';
+      elCalloutDot.style.opacity = '1';
+      elCalloutLine.style.opacity = '1';
+
+      const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+
+      const elbowX = sx + (sx > window.innerWidth * 0.65 ? -45 : 45);
+      const elbowY = Math.max(95, sy - 38);
+      const tagX = sx > window.innerWidth * 0.65 ? elbowX - 24 : elbowX + 24;
+
+      elCalloutDot.setAttribute('cx', sx.toFixed(1));
+      elCalloutDot.setAttribute('cy', sy.toFixed(1));
+      elCalloutLine.setAttribute('points', `${sx.toFixed(1)},${sy.toFixed(1)} ${elbowX.toFixed(1)},${elbowY.toFixed(1)} ${tagX.toFixed(1)},${elbowY.toFixed(1)}`);
+
+      elCalloutTag.style.left = `${tagX.toFixed(1)}px`;
+      elCalloutTag.style.top = `${elbowY.toFixed(1)}px`;
+      elCalloutTag.style.transform = sx > window.innerWidth * 0.65 ? 'translate(-100%, -50%)' : 'translate(0, -50%)';
+    }
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      // Breathing pulse on active muscle (0.75 to 1.25)
+      matActive.emissiveIntensity = 1.0 + 0.25 * Math.sin(now * 0.004);
+
+      // Smooth camera framing lerp
+      if (camAnim.active) {
+        const t = Math.min((now - camAnim.startTime) / camAnim.duration, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+        controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+        if (t >= 1) camAnim.active = false;
+      }
+
+      // Smooth Layer Peel animation
+      const targetPeel = layerPeelEnabled ? 1 : 0;
+      if (Math.abs(peelProgress - targetPeel) > 0.002) {
+        peelProgress += (targetPeel - peelProgress) * 0.12;
+        applyLayerPeelPositions();
+      } else if (peelProgress !== targetPeel) {
+        peelProgress = targetPeel;
+        applyLayerPeelPositions();
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+      updateCalloutProjection();
+    }
+    requestAnimationFrame(animate);
+
+    // =========================================================================
+    // 5. GLB LOADING, AUTO-FILTERING & LAYER PEEL VECTORS
+    // =========================================================================
+    let loadedRoot = null;
+    const muscleMeshes = new Map(); // muscle.id -> Mesh[]
+    const meshToMuscle = new Map(); // Mesh -> muscle
+    const boneMeshes = [];
+    const diagReport = { total: 0, matched: [], bones: [], unmatched: [], radialisLog: [] };
+    let neighborsTransparent = true;
+
+    const loaderOverlay = document.getElementById('loader-overlay');
+    const progressFill = document.getElementById('progress-fill');
+    const progressPct = document.getElementById('progress-pct');
+    const fallbackBox = document.getElementById('fallback-box');
+    const progressTrack = document.getElementById('progress-track');
+
+    function applyLayerPeelPositions() {
+      const current = state.queue[state.index];
+      for (const [id, meshes] of muscleMeshes.entries()) {
+        const isTarget = current && id === current.id;
+        for (const m of meshes) {
+          if (!m.userData.origPos || !m.userData.peelVec) continue;
+          const factor = isTarget ? 0 : peelProgress;
+          m.position.copy(m.userData.origPos).addScaledVector(m.userData.peelVec, factor);
+        }
+      }
+    }
+
+    function processLoadedGLTF(gltf) {
+      if (loadedRoot) scene.remove(loadedRoot);
+      loadedRoot = gltf.scene;
+      muscleMeshes.clear();
+      meshToMuscle.clear();
+      boneMeshes.length = 0;
+      diagReport.total = 0;
+      diagReport.matched = [];
+      diagReport.bones = [];
+      diagReport.unmatched = [];
+      diagReport.radialisLog = [];
+
+      loadedRoot.updateMatrixWorld(true);
+
+      const boxTmp = new THREE.Box3();
+      const centerTmp = new THREE.Vector3();
+      const limbAxisCenter = new THREE.Vector3(-0.22, 0.0, 0.0);
+
+      loadedRoot.traverse((obj) => {
+        if (!obj.isMesh) return;
+        diagReport.total++;
+
+        const { rawParentName, rawSelfName, combinedRaw } = getAnatomicalInfo(obj, loadedRoot);
+        const label = combinedRaw || obj.name || '(sans nom)';
+
+        // Ignore Z-Anatomy origin/insertion marker meshes (.or, .ol, .er, .el)
+        if (/\.(or|ol|er|el)([._\s-]?\d+)?$/i.test(rawParentName.trim()) || /\.(or|ol|er|el)([._\s-]?\d+)?$/i.test(rawSelfName.trim())) {
+          obj.visible = false;
+          diagReport.unmatched.push(`[ORIGINE/INSERTION] ${label}`);
+          return;
+        }
+        const isRadialis = /radialis/i.test(combinedRaw);
+        const logRad = (category) => {
+          if (isRadialis) {
+            diagReport.radialisLog.push(`parent="${rawParentName}" | self="${rawSelfName}" → ${category}`);
+          }
+        };
+
+        // STEP A0 — LEFT-SIDE CHECK ON PARENT FIRST
+        const sideInfo = detectChainSide(obj, loadedRoot, rawParentName, rawSelfName);
+        if (sideInfo.side === 'LEFT') {
+          obj.visible = false;
+          diagReport.unmatched.push(`[LEFT] ${label} (${sideInfo.detail})`);
+          logRad('LEFT');
+          return;
+        }
+
+        // STEP A1 — DIRECT OVERRIDE FOR THE 5 MUSCLES (BEFORE BLACKLIST OR NORMALIZER)
+        const checkStr = (rawParentName + ' ' + rawSelfName).toLowerCase().replace(/\s+/g, '_');
+        let directMuscleId = null;
+        if (checkStr.includes('flexor_carpi_radialis')) directMuscleId = 'flechisseur_radial_carpe';
+        else if (checkStr.includes('brachioradialis')) directMuscleId = 'brachioradial';
+        else if (checkStr.includes('extensor_carpi_radialis_longus')) directMuscleId = 'long_extenseur_radial_carpe';
+        else if (checkStr.includes('extensor_carpi_radialis_brevis')) directMuscleId = 'court_extenseur_radial_carpe';
+
+        if (directMuscleId) {
+          const directMuscle = MUSCLES_DATA.find((m) => m.id === directMuscleId);
+          if (directMuscle) {
+            ensureAncestorsVisible(obj, loadedRoot);
+            obj.material = matInactive;
+            obj.renderOrder = 1;
+
+            obj.userData.origPos = obj.position.clone();
+            boxTmp.setFromObject(obj);
+            boxTmp.getCenter(centerTmp);
+            const radial = new THREE.Vector3(centerTmp.x - limbAxisCenter.x, 0, centerTmp.z - limbAxisCenter.z);
+            if (radial.lengthSq() < 0.0001) radial.set(-1, 0, 0.3);
+            radial.normalize().multiplyScalar(0.14);
+            obj.userData.peelVec = radial;
+
+            if (!muscleMeshes.has(directMuscle.id)) {
+              muscleMeshes.set(directMuscle.id, []);
+            }
+            muscleMeshes.get(directMuscle.id).push(obj);
+            meshToMuscle.set(obj, directMuscle);
+            diagReport.matched.push(`${label} → ${directMuscle.name} [direct]`);
+            logRad(`MUSCLE (${directMuscle.name})`);
+            return;
+          }
+        }
+
+        // STEP A — HARD BLACKLIST (NON-UPPER-LIMB)
+        const bl = checkStepABlacklist(obj, loadedRoot, rawParentName, rawSelfName, combinedRaw, boxTmp, centerTmp);
+        if (bl) {
+          obj.visible = false;
+          diagReport.unmatched.push(`[${bl.reason}] ${label} (${bl.detail})`);
+          logRad(bl.reason === 'LEFT' ? 'LEFT' : 'EXCLUDED');
+          return;
+        }
+
+        // STEP B — MUSCLE DICTIONARY MATCH FIRST (BEFORE BONES)
+        const primaryForMuscle = rawParentName || rawSelfName;
+        const matchedMuscle = matchMuscleFromCombined(primaryForMuscle) || matchMuscleFromCombined(combinedRaw);
+        const muscleHint = isMuscleOrTendon(combinedRaw);
+        if (matchedMuscle || muscleHint) {
+          if (matchedMuscle) {
+            ensureAncestorsVisible(obj, loadedRoot);
+            obj.material = matInactive;
+            obj.renderOrder = 1;
+
+            obj.userData.origPos = obj.position.clone();
+            boxTmp.setFromObject(obj);
+            boxTmp.getCenter(centerTmp);
+            const radial = new THREE.Vector3(centerTmp.x - limbAxisCenter.x, 0, centerTmp.z - limbAxisCenter.z);
+            if (radial.lengthSq() < 0.0001) radial.set(-1, 0, 0.3);
+            radial.normalize().multiplyScalar(0.14);
+            obj.userData.peelVec = radial;
+
+            if (!muscleMeshes.has(matchedMuscle.id)) {
+              muscleMeshes.set(matchedMuscle.id, []);
+            }
+            muscleMeshes.get(matchedMuscle.id).push(obj);
+            meshToMuscle.set(obj, matchedMuscle);
+            diagReport.matched.push(`${label} → ${matchedMuscle.name}`);
+            logRad(`MUSCLE (${matchedMuscle.name})`);
+          } else {
+            obj.visible = false;
+            diagReport.unmatched.push(`[NON RECONNU] ${label}`);
+            logRad('EXCLUDED');
+          }
+          return;
+        }
+
+        // STEP C — STRICT UPPER-LIMB BONE DETECTOR (ONLY IF NOT A MUSCLE)
+        if (isUpperLimbBoneName(combinedRaw)) {
+          ensureAncestorsVisible(obj, loadedRoot);
+          if (obj.geometry && !obj.geometry.attributes.normal) {
+            obj.geometry.computeVertexNormals();
+          }
+          obj.material = matBone;
+          obj.renderOrder = 0;
+          boneMeshes.push(obj);
+          diagReport.bones.push(label);
+          logRad('BONE');
+          return;
+        }
+
+        // STEP D — UNMATCHED LEFTOVER MESHES
+        obj.visible = false;
+        diagReport.unmatched.push(`[NON RECONNU] ${label}`);
+        logRad('EXCLUDED');
+      });
+
+      // Recompute limb axis center from bones if available for cleaner radial peel
+      if (boneMeshes.length > 0) {
+        const boneBox = new THREE.Box3();
+        for (const b of boneMeshes) boneBox.expandByObject(b);
+        const bc = new THREE.Vector3();
+        boneBox.getCenter(bc);
+        for (const meshes of muscleMeshes.values()) {
+          for (const m of meshes) {
+            boxTmp.setFromObject(m);
+            boxTmp.getCenter(centerTmp);
+            const radial = new THREE.Vector3(centerTmp.x - bc.x, 0, centerTmp.z - bc.z);
+            if (radial.lengthSq() < 0.0001) radial.set(-1, 0, 0.3);
+            radial.normalize().multiplyScalar(0.14);
+            m.userData.peelVec = radial;
+          }
+        }
+      }
+
+      scene.add(loadedRoot);
+      updateDiagnosticUI();
+      loaderOverlay.classList.add('hidden');
+      startSession();
+    }
+
+    function renderExcludedList(filterText = '') {
+      const q = filterText.trim().toLowerCase();
+      const filtered = q
+        ? diagReport.unmatched.filter((line) => line.toLowerCase().includes(q))
+        : diagReport.unmatched;
+      const uList = document.getElementById('diag-unmatched-list');
+      uList.innerHTML = filtered.length
+        ? filtered.slice(0, 300).map((line) => `<div class="diag-item">${escapeHtml(line)}</div>`).join('')
+        : '<div class="diag-item">Aucun maillage correspondant.</div>';
+    }
+
+    function updateDiagnosticUI() {
+      document.getElementById('diag-total-meshes').textContent = String(diagReport.total);
+      document.getElementById('diag-matched-muscles').textContent = `${muscleMeshes.size} / 45`;
+      document.getElementById('diag-bones-count').textContent = String(boneMeshes.length);
+      document.getElementById('diag-unmatched-count').textContent = String(diagReport.unmatched.length);
+
+      const warn = document.getElementById('diag-bone-warning');
+      warn.style.display = boneMeshes.length === 0 ? 'block' : 'none';
+
+      // Missing muscles among 46
+      const missing = MUSCLES_DATA.filter((m) => !muscleMeshes.has(m.id));
+      const missingBox = document.getElementById('diag-missing-box');
+      if (missing.length > 0) {
+        missingBox.style.display = 'block';
+        document.getElementById('diag-missing-muscles').innerHTML = missing
+          .map((m) => `<div class="diag-item">${escapeHtml(m.name)} (${escapeHtml(m.aliases[0])})</div>`)
+          .join('');
+      } else {
+        missingBox.style.display = 'none';
+      }
+
+      const radList = document.getElementById('diag-radialis-list');
+      radList.innerHTML = diagReport.radialisLog.length
+        ? diagReport.radialisLog.map((line) => `<div class="diag-item">${escapeHtml(line)}</div>`).join('')
+        : '<div class="diag-item">Aucun maillage contenant "radialis" trouvé.</div>';
+
+      // Bones list (or candidate bone hints if 0 detected)
+      const bList = document.getElementById('diag-bones-list');
+      if (diagReport.bones.length > 0) {
+        bList.innerHTML = diagReport.bones.map((b) => `<div class="diag-item">🦴 ${escapeHtml(b)}</div>`).join('');
+      } else {
+        const boneHints = diagReport.unmatched.filter((u) =>
+          /(humer|radi|uln|scapul|clavic|carp|bone)/i.test(u)
+        );
+        bList.innerHTML = boneHints.length
+          ? boneHints.map((h) => `<div class="diag-item" style="color:#fbbf24;">${escapeHtml(h)}</div>`).join('')
+          : '<div class="diag-item">Aucun os détecté ni exclu contenant humer/radi/uln/scapul/clavic/carp/bone.</div>';
+      }
+
+      const mList = document.getElementById('diag-matched-list');
+      mList.innerHTML = diagReport.matched.length
+        ? diagReport.matched.map((line) => `<div class="diag-item">${escapeHtml(line)}</div>`).join('')
+        : '<div class="diag-item">Aucun muscle associé.</div>';
+
+      renderExcludedList(document.getElementById('diag-search-excluded').value || '');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    const gltfLoader = new GLTFLoader();
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    function showFallbackLoader(reasonText) {
+      document.getElementById('loader-title').textContent = 'Charger le modèle 3D';
+      document.getElementById('loader-desc').textContent = 'Sélectionnez votre fichier membre_superieur.glb pour démarrer le quiz.';
+      progressTrack.style.display = 'none';
+      progressPct.style.display = 'none';
+      fallbackBox.style.display = 'block';
+      if (reasonText) {
+        document.getElementById('fallback-reason').textContent = reasonText;
+      }
+    }
+
+    gltfLoader.load(
+      './membre_superieur.glb',
+      (gltf) => processLoadedGLTF(gltf),
+      (xhr) => {
+        if (xhr.lengthComputable && xhr.total > 0) {
+          const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
+          progressFill.style.width = `${pct}%`;
+          progressPct.textContent = `${pct} %`;
+        }
+      },
+      () => {
+        showFallbackLoader(
+          'Impossible de charger automatiquement ./membre_superieur.glb (ouverture locale file:// ou fichier absent). Sélectionnez votre fichier .glb ci-dessous :'
+        );
+      }
+    );
+
+    document.getElementById('glb-file-input').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const objUrl = URL.createObjectURL(file);
+      document.getElementById('loader-title').textContent = 'Lecture du fichier 3D…';
+      progressTrack.style.display = 'block';
+      progressPct.style.display = 'block';
+      progressFill.style.width = '30%';
+      progressPct.textContent = 'Analyse…';
+
+      gltfLoader.load(
+        objUrl,
+        (gltf) => {
+          URL.revokeObjectURL(objUrl);
+          processLoadedGLTF(gltf);
+        },
+        (xhr) => {
+          if (xhr.lengthComputable && xhr.total > 0) {
+            const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
+            progressFill.style.width = `${pct}%`;
+            progressPct.textContent = `${pct} %`;
+          }
+        },
+        (err) => {
+          URL.revokeObjectURL(objUrl);
+          showFallbackLoader(`Erreur lors de la lecture du fichier : ${err?.message || 'format invalide'}`);
+        }
+      );
+    });
+
+    // =========================================================================
+    // 6. CLICK-TO-PEEK NEIGHBORING MUSCLES (RAYCASTER)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerDownPos = { x: 0, y: 0 };
+    const peekTooltip = document.getElementById('peek-tooltip');
+    let peekTimeout = null;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos.x = e.clientX;
+      pointerDownPos.y = e.clientY;
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return; // Ignore orbit drags
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(ndc, camera);
+
+      const candidates = [];
+      const current = state.queue[state.index];
+      for (const [m, muscle] of meshToMuscle.entries()) {
+        if (m.visible && (!current || muscle.id !== current.id)) {
+          candidates.push(m);
+        }
+      }
+
+      const hits = raycaster.intersectObjects(candidates, false);
+      if (hits.length > 0) {
+        const hitMuscle = meshToMuscle.get(hits[0].object);
+        if (hitMuscle) {
+          peekTooltip.textContent = `Muscle voisin : ${hitMuscle.name}`;
+          peekTooltip.style.left = `${e.clientX}px`;
+          peekTooltip.style.top = `${e.clientY}px`;
+          peekTooltip.classList.add('visible');
+          if (peekTimeout) clearTimeout(peekTimeout);
+          peekTimeout = setTimeout(() => peekTooltip.classList.remove('visible'), 2200);
+        }
+      }
+    }, { passive: true });
+
+    // =========================================================================
+    // 7. QUIZ ENGINE, RECORDS (localStorage) & MODE 2 FICHE COMPLÈTE
+    // =========================================================================
+    const state = {
+      region: 'ALL',
+      mode: 1,
+      queue: [],
+      index: 0,
+      score: 0,
+      answeredCount: 0,
+      hintChars: 0,
+      nameResolved: false,
+      startTime: 0,
+      timerInterval: null,
+      results: []
+    };
+
+    const elInput = document.getElementById('muscle-input');
+    const elCounter = document.getElementById('deck-counter');
+    const elRegionPill = document.getElementById('deck-region-pill');
+    const elTimer = document.getElementById('deck-timer');
+    const elScore = document.getElementById('deck-score');
+    const elFeedback = document.getElementById('feedback-banner');
+    const elFeedbackText = document.getElementById('feedback-text');
+    const elBtnNextAfterReveal = document.getElementById('btn-next-after-reveal');
+    const elFichePanel = document.getElementById('fiche-panel');
+    const elFicheCompare = document.getElementById('fiche-compare');
+    const elRecordPill = document.getElementById('record-pill');
+
+    function getRecordKey(region) {
+      return `anatoquiz3d_best_${region}`;
+    }
+
+    function loadRecord(region) {
+      try {
+        const raw = localStorage.getItem(getRecordKey(region));
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveRecordIfBest(region, score, total, elapsedSec) {
+      try {
+        const pct = Math.round((score / Math.max(total, 1)) * 100);
+        const prev = loadRecord(region);
+        const isBetter =
+          !prev ||
+          pct > prev.pct ||
+          (pct === prev.pct && elapsedSec < prev.time);
+        if (isBetter) {
+          localStorage.setItem(getRecordKey(region), JSON.stringify({ pct, time: elapsedSec }));
+        }
+        updateRecordDisplay();
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+
+    function updateRecordDisplay() {
+      const rec = loadRecord(state.region);
+      elRecordPill.textContent = rec
+        ? `🏆 Record : ${rec.pct}% • ${formatDuration(rec.time)}`
+        : '🏆 Record : --:--';
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatDuration(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.startTime = Date.now();
+      elTimer.textContent = '⏱ 00:00';
+      state.timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+        elTimer.textContent = `⏱ ${formatDuration(elapsed)}`;
+      }, 1000);
+    }
+
+    function startSession(customQueue = null) {
+      let pool = customQueue
+        ? customQueue
+        : MUSCLES_DATA.filter((m) => state.region === 'ALL' || m.region === state.region);
+
+      if (muscleMeshes.size > 0) {
+        pool = pool.filter((m) => muscleMeshes.has(m.id));
+      }
+
+      state.queue = customQueue ? pool : shuffleArray(pool);
+      state.index = 0;
+      state.score = 0;
+      state.answeredCount = 0;
+      state.results = [];
+
+      document.getElementById('prev-muscle-name').textContent = '—';
+      document.getElementById('prev-muscle-status').textContent = 'En attente';
+      document.getElementById('prev-muscle-status').className = 'side-meta';
+      document.getElementById('summary-modal').classList.remove('visible');
+
+      updateRecordDisplay();
+      startTimer();
+      loadCurrentQuestion();
+    }
+
+    function highlightCurrentMuscle(muscle) {
+      for (const [id, meshes] of muscleMeshes.entries()) {
+        const isTarget = muscle && id === muscle.id;
+        for (const m of meshes) {
+          if (isTarget) {
+            m.visible = true;
+            m.material = matActive;
+            m.renderOrder = 2;
+          } else {
+            m.visible = neighborsTransparent;
+            m.material = matInactive;
+            m.renderOrder = 1;
+          }
+        }
+      }
+      applyLayerPeelPositions();
+      if (muscle) frameMuscle(muscle);
+    }
+
+    function frameMuscle(muscle) {
+      const meshes = muscleMeshes.get(muscle.id);
+      if (!meshes || meshes.length === 0) return;
+
+      const box = new THREE.Box3();
+      for (const m of meshes) box.expandByObject(m);
+      if (box.isEmpty()) return;
+
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const radius = size.length() * 0.5;
+      // Wider framing so surrounding bones and joints remain visible
+      const dist = Math.max(radius * 4.2, 0.35);
+
+      let dir;
+      if (muscle.viewAxis === 'POST') {
+        dir = new THREE.Vector3(-0.18, 0.08, -1.0).normalize();
+      } else if (muscle.viewAxis === 'LAT') {
+        dir = new THREE.Vector3(-0.92, 0.12, 0.36).normalize();
+      } else {
+        dir = new THREE.Vector3(0.15, 0.08, 1.0).normalize();
+      }
+
+      const toPos = center.clone().addScaledVector(dir, dist);
+      startCameraLerp(toPos, center);
+    }
+
+    function loadCurrentQuestion() {
+      if (state.index >= state.queue.length) {
+        finishSession();
+        return;
+      }
+
+      const current = state.queue[state.index];
+      state.hintChars = 0;
+      state.nameResolved = false;
+      hideCalloutPin();
+
+      elCounter.textContent = `NOMMEZ-LE • ${state.index + 1} / ${state.queue.length}`;
+      elRegionPill.textContent = current.regionLabel;
+      elScore.textContent = `Score : ${state.score} / ${state.answeredCount}`;
+
+      if (state.index + 1 < state.queue.length) {
+        const nxt = state.queue[state.index + 1];
+        document.getElementById('next-question-idx').textContent = `Question ${state.index + 2} / ${state.queue.length}`;
+        document.getElementById('next-question-region').textContent = nxt.regionLabel;
+      } else {
+        document.getElementById('next-question-idx').textContent = 'Dernière question';
+        document.getElementById('next-question-region').textContent = 'Fin de session';
+      }
+
+      elInput.value = '';
+      elInput.disabled = false;
+      elInput.className = 'quiz-input';
+      elInput.placeholder = 'Tapez le nom français du muscle en surbrillance…';
+      elFeedback.className = 'feedback-banner';
+      elBtnNextAfterReveal.style.display = 'none';
+
+      elFichePanel.classList.remove('visible');
+      elFicheCompare.classList.remove('visible');
+      document.getElementById('input-origine').value = '';
+      document.getElementById('input-terminaison').value = '';
+      document.getElementById('input-innervation').value = '';
+      document.getElementById('nerve-grade-badge').textContent = '';
+
+      highlightCurrentMuscle(current);
+      setTimeout(() => elInput.focus(), 40);
+    }
+
+    function isAnswerMatch(userRaw, muscle) {
+      const normUser = normalizeText(userRaw).replace(/^muscle\s+/, '');
+      if (!normUser) return false;
+      return muscle.synonyms.some((syn) => normalizeText(syn) === normUser);
+    }
+
+    function recordPreviousCard(muscle, status) {
+      document.getElementById('prev-muscle-name').textContent = muscle.name;
+      const elSt = document.getElementById('prev-muscle-status');
+      if (status === 'ok') {
+        elSt.textContent = '✓ Correct';
+        elSt.className = 'side-meta badge-ok';
+      } else if (status === 'skip') {
+        elSt.textContent = '⏭ Passé';
+        elSt.className = 'side-meta badge-skip';
+      } else {
+        elSt.textContent = '✗ À revoir';
+        elSt.className = 'side-meta badge-err';
+      }
+    }
+
+    function handleNameSubmit() {
+      if (state.index >= state.queue.length || state.nameResolved) return;
+      const current = state.queue[state.index];
+      const val = elInput.value.trim();
+      if (!val) return;
+
+      if (isAnswerMatch(val, current)) {
+        state.nameResolved = true;
+        elInput.className = 'quiz-input correct';
+        elInput.disabled = true;
+        showCalloutPin(current);
+
+        if (state.mode === 1) {
+          state.score++;
+          state.answeredCount++;
+          state.results.push({ muscle: current, status: 'ok' });
+          recordPreviousCard(current, 'ok');
+          elScore.textContent = `Score : ${state.score} / ${state.answeredCount}`;
+
+          elFeedbackText.textContent = `✓ Bravo ! ${current.name} — ${current.innervation}`;
+          elFeedback.className = 'feedback-banner visible success';
+          setTimeout(() => {
+            state.index++;
+            loadCurrentQuestion();
+          }, 1150);
+        } else {
+          elFeedbackText.textContent = `✓ ${current.name} identifié ! Complétez maintenant sa fiche :`;
+          elFeedback.className = 'feedback-banner visible success';
+          elFichePanel.classList.add('visible');
+          document.getElementById('input-origine').focus();
+        }
+      } else {
+        elInput.className = 'quiz-input wrong';
+        elFeedbackText.textContent = '✗ Nom incorrect. Réessayez, demandez un indice ou révélez (Tab).';
+        elFeedback.className = 'feedback-banner visible error';
+      }
+    }
+
+    function handleHint() {
+      if (state.index >= state.queue.length || state.nameResolved) return;
+      const current = state.queue[state.index];
+      state.hintChars = Math.min(current.name.length, state.hintChars + 1);
+      while (state.hintChars < current.name.length && current.name[state.hintChars - 1] === ' ') {
+        state.hintChars++;
+      }
+      elInput.value = current.name.slice(0, state.hintChars);
+      elInput.focus();
+    }
+
+    function handleReveal() {
+      if (state.index >= state.queue.length || state.nameResolved) return;
+      const current = state.queue[state.index];
+      state.nameResolved = true;
+      state.answeredCount++;
+      state.results.push({ muscle: current, status: 'err' });
+      recordPreviousCard(current, 'err');
+      elScore.textContent = `Score : ${state.score} / ${state.answeredCount}`;
+
+      elInput.value = current.name;
+      elInput.disabled = true;
+      elInput.className = 'quiz-input wrong';
+      showCalloutPin(current);
+
+      if (state.mode === 1) {
+        elFeedbackText.textContent = `Réponse : ${current.name} (${current.innervation})`;
+        elFeedback.className = 'feedback-banner visible info';
+        elBtnNextAfterReveal.style.display = 'inline-block';
+      } else {
+        elFeedbackText.textContent = `Réponse : ${current.name}. Complétez ou vérifiez la fiche ci-dessous :`;
+        elFeedback.className = 'feedback-banner visible info';
+        elFichePanel.classList.add('visible');
+      }
+    }
+
+    function handleSkip() {
+      if (state.index >= state.queue.length) return;
+      const current = state.queue[state.index];
+      if (!state.nameResolved) {
+        state.answeredCount++;
+        state.results.push({ muscle: current, status: 'skip' });
+        recordPreviousCard(current, 'skip');
+      }
+      state.index++;
+      loadCurrentQuestion();
+    }
+
+    function highlightMatchingKeywords(userText, refText) {
+      const userNorm = normalizeText(userText);
+      const userTokens = new Set(
+        userNorm.split(' ').filter((w) => w.length >= 3 && !['des', 'les', 'une', 'sur', 'par', 'aux', 'qui', 'est', 'dans', 'avec', 'pour'].includes(w))
+      );
+      if (userTokens.size === 0) return escapeHtml(refText);
+
+      return refText
+        .split(/(\s+|[.,;:()’']+)/)
+        .map((part) => {
+          const normPart = normalizeText(part);
+          if (normPart.length >= 3 && userTokens.has(normPart)) {
+            return `<mark class="kw-match">${escapeHtml(part)}</mark>`;
+          }
+          return escapeHtml(part);
+        })
+        .join('');
+    }
+
+    function gradeNerve(userNerve, muscle) {
+      const norm = normalizeText(userNerve);
+      if (!norm) return false;
+      return muscle.nerveKeywords.some((kw) => norm.includes(kw));
+    }
+
+    document.getElementById('btn-check-fiche').addEventListener('click', () => {
+      const current = state.queue[state.index];
+      if (!current) return;
+
+      const uOrig = document.getElementById('input-origine').value.trim();
+      const uTerm = document.getElementById('input-terminaison').value.trim();
+      const uNerve = document.getElementById('input-innervation').value.trim();
+
+      const nerveOk = gradeNerve(uNerve, current);
+      const badge = document.getElementById('nerve-grade-badge');
+      if (nerveOk) {
+        badge.textContent = '✓ Innervation correcte';
+        badge.style.color = '#6ee7b7';
+      } else {
+        badge.textContent = '✗ Innervation à revoir';
+        badge.style.color = '#fca5a5';
+      }
+
+      document.getElementById('cmp-user-origine').textContent = uOrig || '(vide)';
+      document.getElementById('cmp-ref-origine').innerHTML = highlightMatchingKeywords(uOrig, current.origine);
+      document.getElementById('cmp-user-terminaison').textContent = uTerm || '(vide)';
+      document.getElementById('cmp-ref-terminaison').innerHTML = highlightMatchingKeywords(uTerm, current.terminaison);
+      document.getElementById('cmp-ref-innervation').textContent = current.innervation;
+      document.getElementById('cmp-ref-action').textContent = current.action;
+
+      elFicheCompare.classList.add('visible');
+    });
+
+    function finalizeMode2Grade(isOk) {
+      const current = state.queue[state.index];
+      if (!current) return;
+
+      const existing = state.results.find((r) => r.muscle.id === current.id);
+      if (!existing) {
+        state.answeredCount++;
+        if (isOk) state.score++;
+        state.results.push({ muscle: current, status: isOk ? 'ok' : 'err' });
+        recordPreviousCard(current, isOk ? 'ok' : 'err');
+      }
+
+      state.index++;
+      loadCurrentQuestion();
+    }
+
+    document.getElementById('btn-grade-ok').addEventListener('click', () => finalizeMode2Grade(true));
+    document.getElementById('btn-grade-ko').addEventListener('click', () => finalizeMode2Grade(false));
+
+    function finishSession() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      hideCalloutPin();
+      const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+      const total = state.results.length || 1;
+      const pct = Math.round((state.score / total) * 100);
+
+      saveRecordIfBest(state.region, state.score, state.results.length, elapsed);
+
+      document.getElementById('sum-accuracy').textContent = `${pct} %`;
+      document.getElementById('sum-score').textContent = `${state.score} / ${state.results.length}`;
+      document.getElementById('sum-time').textContent = formatDuration(elapsed);
+
+      const tbody = document.getElementById('sum-table-body');
+      tbody.innerHTML = state.results
+        .map((r) => {
+          const badge =
+            r.status === 'ok'
+              ? '<span class="badge-ok">✓ Correct</span>'
+              : r.status === 'skip'
+                ? '<span class="badge-skip">⏭ Passé</span>'
+                : '<span class="badge-err">✗ À revoir</span>';
+          return `
+            <tr>
+              <td><strong>${escapeHtml(r.muscle.name)}</strong></td>
+              <td>${escapeHtml(r.muscle.regionLabel)}</td>
+              <td>${badge}</td>
+              <td>
+                <div><strong>Innervation :</strong> ${escapeHtml(r.muscle.innervation)}</div>
+                <div style="color:var(--text-secondary);margin-top:2px;"><strong>Action :</strong> ${escapeHtml(r.muscle.action)}</div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      const errors = state.results.filter((r) => r.status !== 'ok').map((r) => r.muscle);
+      const btnReplay = document.getElementById('btn-replay-errors');
+      btnReplay.style.display = errors.length > 0 ? 'inline-block' : 'none';
+      btnReplay.textContent = `Rejouer les erreurs (${errors.length})`;
+
+      document.getElementById('summary-modal').classList.add('visible');
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS (CONTROLS, SLIDERS, MOBILE HEADER)
+    // =========================================================================
+    document.getElementById('btn-submit').addEventListener('click', handleNameSubmit);
+    elInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleNameSubmit();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        handleReveal();
+      }
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', handleHint);
+    document.getElementById('btn-reveal').addEventListener('click', handleReveal);
+    document.getElementById('btn-skip').addEventListener('click', handleSkip);
+    document.getElementById('btn-next-after-reveal').addEventListener('click', () => {
+      state.index++;
+      loadCurrentQuestion();
+    });
+    document.getElementById('btn-restart').addEventListener('click', () => startSession());
+
+    document.getElementById('region-filter').addEventListener('change', (e) => {
+      state.region = e.target.value;
+      startSession();
+    });
+
+    const btnMode1 = document.getElementById('btn-mode-1');
+    const btnMode2 = document.getElementById('btn-mode-2');
+    btnMode1.addEventListener('click', () => {
+      state.mode = 1;
+      btnMode1.classList.add('active');
+      btnMode2.classList.remove('active');
+      elFichePanel.classList.remove('visible');
+    });
+    btnMode2.addEventListener('click', () => {
+      state.mode = 2;
+      btnMode2.classList.add('active');
+      btnMode1.classList.remove('active');
+      if (state.nameResolved) {
+        elFichePanel.classList.add('visible');
+      }
+    });
+
+    // Mobile collapsible header
+    document.getElementById('btn-toggle-header').addEventListener('click', () => {
+      document.getElementById('top-controls').classList.toggle('mobile-collapsed');
+    });
+
+    // Viewport animation toggles & sliders
+    document.getElementById('btn-turntable').addEventListener('click', (e) => {
+      turntableEnabled = !turntableEnabled;
+      controls.autoRotate = turntableEnabled;
+      e.currentTarget.classList.toggle('active', turntableEnabled);
+    });
+
+    document.getElementById('btn-layer-peel').addEventListener('click', (e) => {
+      layerPeelEnabled = !layerPeelEnabled;
+      e.currentTarget.classList.toggle('active', layerPeelEnabled);
+    });
+
+    document.getElementById('btn-flip-view').addEventListener('click', () => {
+      const offset = camera.position.clone().sub(controls.target);
+      offset.x = -offset.x;
+      offset.z = -offset.z;
+      startCameraLerp(controls.target.clone().add(offset), controls.target.clone());
+    });
+
+    document.getElementById('btn-toggle-neighbors').addEventListener('click', (e) => {
+      neighborsTransparent = !neighborsTransparent;
+      e.currentTarget.textContent = neighborsTransparent
+        ? '👁️ Voisins : Transparents'
+        : '👁️ Voisins : Masqués';
+      const current = state.queue[state.index];
+      highlightCurrentMuscle(current);
+    });
+
+    document.getElementById('btn-recenter').addEventListener('click', () => {
+      const current = state.queue[state.index];
+      if (current) frameMuscle(current);
+    });
+
+    document.getElementById('slider-bone-opacity').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      document.getElementById('val-bone-opacity').textContent = `${val} %`;
+      matBone.opacity = val / 100;
+      for (const b of boneMeshes) b.visible = val > 0;
+    });
+
+    document.getElementById('slider-neighbor-opacity').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      document.getElementById('val-neighbor-opacity').textContent = `${val} %`;
+      matInactive.opacity = val / 100;
+    });
+
+    // Modals
+    document.getElementById('btn-diagnostic').addEventListener('click', () => {
+      document.getElementById('diag-modal').classList.add('visible');
+    });
+    document.getElementById('diag-search-excluded').addEventListener('input', (e) => {
+      renderExcludedList(e.target.value);
+    });
+    document.getElementById('btn-close-diag').addEventListener('click', () => {
+      document.getElementById('diag-modal').classList.remove('visible');
+    });
+    document.getElementById('btn-close-summary').addEventListener('click', () => {
+      document.getElementById('summary-modal').classList.remove('visible');
+    });
+
+    document.getElementById('btn-replay-errors').addEventListener('click', () => {
+      const errors = state.results.filter((r) => r.status !== 'ok').map((r) => r.muscle);
+      if (errors.length > 0) startSession(shuffleArray(errors));
+    });
+    document.getElementById('btn-new-session').addEventListener('click', () => startSession());
+
+    updateRecordDisplay();
+  </script>
+</body>
+</html>
