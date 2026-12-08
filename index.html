@@ -6,7 +6,7 @@
   <title>AnatoQuiz 3D — Membre Supérieur</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <script type="importmap">
   {
@@ -19,26 +19,25 @@
 
   <style>
     :root {
-      --bg-canvas: #111317;
-      --bg-panel: rgba(20, 23, 29, 0.9);
-      --bg-panel-solid: #161920;
-      --bg-elevated: #1e222b;
-      --border-subtle: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(255, 255, 255, 0.2);
-      --text-primary: #f3f4f6;
-      --text-secondary: #9ca3af;
-      --text-muted: #6b7280;
+      --bg-canvas: #0b0d11;
+      --bg-panel: rgba(18, 21, 27, 0.92);
+      --bg-panel-solid: #12151b;
+      --bg-elevated: #181c24;
+      --bg-input: #0a0c10;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #eef1f5;
+      --text-secondary: #9aa3b2;
+      --text-muted: #656e7d;
       --accent-orange: #ff5a1f;
-      --accent-orange-glow: rgba(255, 90, 31, 0.32);
-      --accent-blue: #3b82f6;
+      --accent-orange-dim: rgba(255, 90, 31, 0.14);
       --accent-green: #10b981;
       --accent-red: #ef4444;
       --accent-amber: #f59e0b;
-      --radius-lg: 14px;
-      --radius-md: 10px;
-      --radius-sm: 8px;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
     }
 
     * {
@@ -57,16 +56,16 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Blueprint grid background behind WebGL canvas */
+    /* Subtle precision architectural grid */
     #viewport-wrap {
       position: fixed;
       inset: 0;
       background-color: var(--bg-canvas);
       background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-        radial-gradient(circle at 50% 42%, rgba(43, 89, 195, 0.12) 0%, transparent 65%);
-      background-size: 36px 36px, 36px 36px, 100% 100%;
+        linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+        radial-gradient(circle at 50% 42%, rgba(43, 89, 195, 0.08) 0%, transparent 65%);
+      background-size: 40px 40px, 40px 40px, 100% 100%;
     }
 
     #webgl-canvas {
@@ -75,6 +74,14 @@
       display: block;
       outline: none;
       touch-action: none;
+    }
+
+    .icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
     }
 
     /* 3D Callout Pin Overlay */
@@ -96,14 +103,13 @@
     #callout-tag {
       position: absolute;
       display: none;
-      background: rgba(17, 19, 23, 0.86);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 90, 31, 0.65);
-      border-radius: 10px;
-      padding: 8px 12px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-      max-width: 240px;
+      background: rgba(12, 14, 18, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 90, 31, 0.55);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      max-width: 230px;
       transform: translate(0, -50%);
     }
 
@@ -112,9 +118,9 @@
     }
 
     .callout-title {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      color: #ff7a45;
+      color: var(--accent-orange);
       line-height: 1.25;
     }
 
@@ -131,15 +137,14 @@
       z-index: 40;
       pointer-events: none;
       display: none;
-      background: rgba(17, 19, 23, 0.92);
-      border: 1px solid rgba(59, 130, 246, 0.55);
-      color: #93c5fd;
-      padding: 6px 11px;
-      border-radius: 8px;
+      background: rgba(14, 17, 22, 0.95);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
       font-size: 12px;
       font-weight: 600;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-      transform: translate(-50%, -120%);
+      transform: translate(-50%, -125%);
       white-space: nowrap;
     }
 
@@ -150,144 +155,138 @@
     /* Top Header Bar */
     .top-bar {
       position: fixed;
-      top: max(10px, env(safe-area-inset-top));
+      top: max(8px, env(safe-area-inset-top));
       left: 10px;
       right: 10px;
-      z-index: 30;
+      z-index: 32;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 9px 12px;
+      gap: 7px;
+      padding: 8px 12px;
       background: var(--bg-panel);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
     }
 
-    .top-bar-row {
+    .top-bar-main {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       width: 100%;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       min-width: 0;
     }
 
-    .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
+    .brand-marker {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
       background: var(--accent-orange);
-      box-shadow: 0 0 12px var(--accent-orange);
       flex-shrink: 0;
     }
 
     .brand-title {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.015em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .brand-sub {
-      font-size: 11px;
-      color: var(--text-secondary);
-      font-weight: 500;
-      display: none;
-    }
-
-    .record-pill {
       font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #fbbf24;
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      padding: 4px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .btn-collapse-header {
+      font-size: 11px;
+      color: var(--text-muted);
       display: none;
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      padding: 5px 9px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
     }
 
-    .top-controls {
+    .top-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .record-readout {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .record-readout {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+    }
+
+    .top-controls-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
     }
 
-    @media (min-width: 960px) {
+    @media (min-width: 1024px) {
       .top-bar {
         flex-direction: row;
         align-items: center;
+        justify-content: space-between;
       }
-      .top-bar-row {
+      .top-bar-main {
         width: auto;
       }
-      .top-controls {
+      .top-controls-row {
         width: auto;
         justify-content: flex-end;
       }
       .brand-sub {
         display: inline;
-      }
-    }
-
-    @media (max-width: 720px) {
-      .btn-collapse-header {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-      }
-      .top-controls.mobile-collapsed {
-        display: none;
+        margin-left: 6px;
       }
     }
 
     select.control-select {
       background: var(--bg-elevated);
       color: var(--text-primary);
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
-      padding: 6px 10px;
+      padding: 5px 8px;
       font-size: 12px;
       font-family: var(--font-sans);
       font-weight: 500;
       cursor: pointer;
       outline: none;
-      max-width: 220px;
+      max-width: 210px;
+      flex: 1 1 140px;
     }
 
     select.control-select:focus {
-      border-color: var(--accent-orange);
+      border-color: var(--border-strong);
     }
 
     .mode-switcher {
       display: inline-flex;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
       padding: 2px;
       gap: 2px;
@@ -297,120 +296,156 @@
       background: transparent;
       color: var(--text-secondary);
       border: none;
-      border-radius: 6px;
-      padding: 5px 9px;
+      border-radius: 4px;
+      padding: 4px 9px;
       font-size: 11.5px;
       font-weight: 600;
       font-family: var(--font-sans);
       cursor: pointer;
-      transition: all 0.15s ease;
       white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
     .mode-btn.active {
       background: var(--accent-orange);
       color: #111317;
       font-weight: 700;
-      box-shadow: 0 2px 8px var(--accent-orange-glow);
     }
 
-    .btn-ghost {
+    .btn-hud {
       background: var(--bg-elevated);
       color: var(--text-primary);
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
-      padding: 6px 10px;
+      padding: 5px 9px;
       font-size: 12px;
       font-weight: 600;
       font-family: var(--font-sans);
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
-      white-space: nowrap;
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
 
-    .btn-ghost:hover {
-      background: #272c37;
-      border-color: rgba(255, 255, 255, 0.3);
+    .btn-hud:hover {
+      background: #202530;
+      border-color: var(--border-strong);
     }
 
-    /* Viewport Quick Action Toolbar */
-    .viewport-actions {
-      position: fixed;
-      top: 72px;
-      right: 12px;
-      z-index: 25;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
-      max-width: 235px;
+    .btn-hud.active {
+      background: var(--accent-orange-dim);
+      border-color: rgba(255, 90, 31, 0.5);
+      color: #ff8c61;
     }
 
-    @media (max-width: 720px) {
-      .viewport-actions {
-        top: 66px;
-        right: 8px;
-        max-width: 195px;
+    .btn-hud-icon-only {
+      padding: 5px 7px;
+    }
+
+    .btn-label-desktop {
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .btn-label-desktop {
+        display: inline;
       }
     }
 
-    .vp-btn {
-      background: var(--bg-panel);
-      backdrop-filter: blur(10px);
-      color: var(--text-primary);
-      border: 1px solid var(--border-subtle);
+    /* First-Visit Slim Onboarding Tip Bar */
+    .onboarding-tip {
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 86px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 29;
+      width: min(740px, calc(100% - 20px));
+      background: rgba(18, 21, 27, 0.94);
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
       padding: 6px 10px;
-      font-size: 11.5px;
-      font-weight: 600;
-      font-family: var(--font-sans);
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: inline-flex;
+      display: none;
       align-items: center;
-      gap: 5px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
     }
 
-    .vp-btn:hover {
-      border-color: var(--border-strong);
-      background: var(--bg-elevated);
+    .onboarding-tip.visible {
+      display: flex;
     }
 
-    .vp-btn.active {
-      background: rgba(255, 90, 31, 0.22);
-      border-color: var(--accent-orange);
-      color: #ff9a73;
+    @media (min-width: 1024px) {
+      .onboarding-tip {
+        top: calc(max(8px, env(safe-area-inset-top)) + 54px);
+      }
     }
 
-    .vp-sliders-card {
+    /* Collapsible "Réglages 3D" Popover Drawer */
+    .settings-drawer {
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+      right: 10px;
+      z-index: 35;
+      width: 248px;
       background: var(--bg-panel);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 8px 10px;
-      width: 190px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .settings-drawer.visible {
+      display: flex;
+    }
+
+    .drawer-title {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .drawer-btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 7px 9px;
+      font-size: 12px;
+    }
+
+    .drawer-sliders {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-hairline);
     }
 
     .slider-row {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
     }
 
     .slider-label {
       display: flex;
       justify-content: space-between;
-      font-size: 10.5px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 500;
       color: var(--text-secondary);
+      font-family: var(--font-mono);
     }
 
     .slider-row input[type="range"] {
@@ -420,36 +455,66 @@
       height: 4px;
     }
 
-    /* Floating Side Cards (Desktop/Tablet) */
+    /* Quick Help Popover ("?") */
+    .help-popover {
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+      right: 10px;
+      z-index: 36;
+      width: min(310px, calc(100% - 20px));
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .help-popover.visible {
+      display: flex;
+    }
+
+    .help-step {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .help-step strong {
+      color: var(--text-primary);
+    }
+
+    /* Floating Side Cards (Desktop >= 1100px only) */
     .side-card {
       position: fixed;
-      top: 52%;
+      top: 50%;
       transform: translateY(-50%);
       z-index: 20;
-      width: 200px;
+      width: 196px;
       background: var(--bg-panel);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-hairline);
       border-radius: var(--radius-md);
-      padding: 11px 13px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      pointer-events: auto;
+      padding: 10px 12px;
       display: none;
     }
 
-    @media (min-width: 1024px) {
+    @media (min-width: 1100px) {
       .side-card {
         display: block;
       }
     }
 
-    .side-card-left { left: 14px; }
-    .side-card-right { right: 14px; text-align: right; top: 64%; }
+    .side-card-left { left: 12px; }
+    .side-card-right { right: 12px; text-align: right; }
 
     .side-label {
+      font-family: var(--font-mono);
       font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      font-weight: 600;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--text-muted);
       margin-bottom: 4px;
@@ -465,7 +530,7 @@
     .side-meta {
       font-size: 11px;
       color: var(--text-secondary);
-      margin-top: 4px;
+      margin-top: 3px;
     }
 
     .badge-ok { color: var(--accent-green); }
@@ -475,19 +540,18 @@
     /* Bottom Typing Deck */
     .deck-container {
       position: fixed;
-      bottom: max(10px, env(safe-area-inset-bottom));
+      bottom: max(8px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       z-index: 30;
-      width: min(760px, calc(100% - 20px));
+      width: min(740px, calc(100% - 20px));
       background: var(--bg-panel);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-lg);
-      padding: 12px 14px;
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
-      max-height: 68dvh;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      max-height: 58dvh;
       overflow-y: auto;
     }
 
@@ -496,99 +560,88 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-      font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      gap: 6px;
+      margin-bottom: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
       color: var(--text-secondary);
     }
 
     .deck-progress {
-      color: var(--accent-orange);
       display: flex;
       align-items: center;
       gap: 8px;
+      color: var(--accent-orange);
     }
 
-    .region-pill {
-      background: rgba(255, 255, 255, 0.07);
+    .region-tag {
       color: var(--text-secondary);
-      padding: 2px 8px;
-      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: var(--font-sans);
       font-size: 10.5px;
       font-weight: 600;
-      text-transform: none;
-      letter-spacing: 0;
     }
 
     .deck-stats {
       display: flex;
       align-items: center;
-      gap: 12px;
-      font-family: var(--font-mono);
-      font-size: 12px;
+      gap: 10px;
       color: var(--text-primary);
     }
 
     .input-row {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       align-items: stretch;
     }
 
     .quiz-input {
       flex: 1;
       min-width: 0;
-      background: #0d0f13;
+      background: var(--bg-input);
       color: var(--text-primary);
-      border: 1.5px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      padding: 10px 12px;
-      font-size: 15px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 14.5px;
       font-family: var(--font-sans);
       font-weight: 500;
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.15s ease;
     }
 
     .quiz-input:focus {
       border-color: var(--accent-orange);
-      box-shadow: 0 0 0 3px var(--accent-orange-glow);
     }
 
     .quiz-input.correct {
       border-color: var(--accent-green);
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
     }
 
     .quiz-input.wrong {
       border-color: var(--accent-red);
-      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
     }
 
-    /* High-contrast dark text on bright orange */
     .btn-primary {
       background: var(--accent-orange);
       color: #111317;
       border: none;
-      border-radius: var(--radius-md);
-      padding: 0 18px;
-      font-size: 14px;
-      font-weight: 800;
+      border-radius: var(--radius-sm);
+      padding: 0 16px;
+      font-size: 13.5px;
+      font-weight: 700;
       font-family: var(--font-sans);
       cursor: pointer;
-      transition: filter 0.15s ease, transform 0.1s ease;
       white-space: nowrap;
+      transition: filter 0.15s ease;
     }
 
     .btn-primary:hover {
       filter: brightness(1.08);
-    }
-
-    .btn-primary:active {
-      transform: scale(0.98);
     }
 
     .deck-actions {
@@ -596,8 +649,8 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-top: 9px;
+      gap: 6px;
+      margin-top: 8px;
     }
 
     .action-group {
@@ -609,57 +662,49 @@
     .btn-action {
       background: var(--bg-elevated);
       color: var(--text-secondary);
-      border: 1px solid var(--border-subtle);
+      border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
-      padding: 6px 10px;
+      padding: 5px 9px;
       font-size: 11.5px;
       font-weight: 600;
       font-family: var(--font-sans);
       cursor: pointer;
-      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 0.15s ease, border-color 0.15s ease;
     }
 
     .btn-action:hover {
       color: var(--text-primary);
       border-color: var(--border-strong);
-      background: #252a35;
     }
 
     .feedback-banner {
-      margin-top: 9px;
-      padding: 8px 11px;
+      margin-top: 8px;
+      padding: 7px 10px;
       border-radius: var(--radius-sm);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       display: none;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
     }
 
     .feedback-banner.visible { display: flex; }
-    .feedback-banner.success {
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #6ee7b7;
-    }
-    .feedback-banner.error {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #fca5a5;
-    }
-    .feedback-banner.info {
-      background: rgba(59, 130, 246, 0.14);
-      border: 1px solid rgba(59, 130, 246, 0.35);
-      color: #93c5fd;
-    }
+    .feedback-banner.success { border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+    .feedback-banner.error { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .feedback-banner.info { border-color: var(--border-strong); color: var(--text-primary); }
 
     /* Mode 2 Fiche complète */
     .fiche-panel {
       display: none;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border-subtle);
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border-hairline);
     }
 
     .fiche-panel.visible { display: block; }
@@ -667,33 +712,33 @@
     .fiche-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 8px;
+      gap: 7px;
     }
 
     @media (min-width: 640px) {
       .fiche-grid { grid-template-columns: 1fr 1fr; }
-      .fiche-full { grid-column: 1 / -1; }
     }
 
     .fiche-field label {
       display: block;
-      font-size: 10.5px;
-      font-weight: 700;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--text-secondary);
+      color: var(--text-muted);
       margin-bottom: 3px;
     }
 
     .fiche-field textarea,
     .fiche-field input {
       width: 100%;
-      background: #0d0f13;
+      background: var(--bg-input);
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
-      padding: 7px 9px;
-      font-size: 13px;
+      padding: 6px 9px;
+      font-size: 12.5px;
       font-family: var(--font-sans);
       outline: none;
       resize: vertical;
@@ -704,13 +749,22 @@
       border-color: var(--accent-orange);
     }
 
+    .fiche-grades-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
     .fiche-compare {
       display: none;
-      margin-top: 10px;
-      background: #0d0f13;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 10px;
+      margin-top: 9px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 9px;
       gap: 8px;
       flex-direction: column;
     }
@@ -720,9 +774,9 @@
     .compare-row {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 8px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border-subtle);
+      gap: 7px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--border-hairline);
     }
 
     @media (min-width: 640px) {
@@ -732,8 +786,9 @@
     .compare-row:last-child { border-bottom: none; padding-bottom: 0; }
 
     .compare-col-title {
+      font-family: var(--font-mono);
       font-size: 10px;
-      font-weight: 700;
+      font-weight: 600;
       text-transform: uppercase;
       color: var(--text-muted);
       margin-bottom: 2px;
@@ -746,7 +801,7 @@
     }
 
     mark.kw-match {
-      background: rgba(16, 185, 129, 0.25);
+      background: rgba(16, 185, 129, 0.22);
       color: #6ee7b7;
       padding: 0 3px;
       border-radius: 3px;
@@ -762,23 +817,23 @@
     }
 
     .btn-grade-ok {
-      background: rgba(16, 185, 129, 0.18);
+      background: rgba(16, 185, 129, 0.16);
       color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.45);
+      border: 1px solid rgba(16, 185, 129, 0.4);
       border-radius: var(--radius-sm);
-      padding: 7px 14px;
-      font-size: 12.5px;
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
 
     .btn-grade-ko {
-      background: rgba(239, 68, 68, 0.18);
+      background: rgba(239, 68, 68, 0.16);
       color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.45);
+      border: 1px solid rgba(239, 68, 68, 0.4);
       border-radius: var(--radius-sm);
-      padding: 7px 14px;
-      font-size: 12.5px;
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -788,7 +843,7 @@
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: rgba(12, 14, 18, 0.86);
+      background: rgba(11, 13, 17, 0.88);
       backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
@@ -799,31 +854,30 @@
     .overlay-center.hidden { display: none; }
 
     .loader-card {
-      width: min(480px, 100%);
+      width: min(460px, 100%);
       background: var(--bg-panel-solid);
       border: 1px solid var(--border-strong);
-      border-radius: var(--radius-lg);
-      padding: 24px;
+      border-radius: var(--radius-md);
+      padding: 22px;
       text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
     }
 
-    .loader-card h2 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-    .loader-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 16px; }
+    .loader-card h2 { font-size: 17px; font-weight: 700; margin-bottom: 7px; }
+    .loader-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px; }
 
     .progress-track {
       width: 100%;
-      height: 8px;
+      height: 6px;
       background: var(--bg-elevated);
-      border-radius: 999px;
+      border-radius: 3px;
       overflow: hidden;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--accent-orange), #ff8a4c);
+      background: var(--accent-orange);
       transition: width 0.15s ease;
     }
 
@@ -834,12 +888,11 @@
       gap: 8px;
       background: var(--accent-orange);
       color: #111317;
-      font-size: 14px;
-      font-weight: 800;
-      padding: 12px 20px;
-      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
-      box-shadow: 0 6px 20px var(--accent-orange-glow);
     }
 
     .file-upload-input { display: none; }
@@ -849,12 +902,12 @@
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(10, 12, 16, 0.82);
+      background: rgba(9, 11, 15, 0.85);
       backdrop-filter: blur(6px);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 12px;
     }
 
     .modal-backdrop.visible { display: flex; }
@@ -864,48 +917,47 @@
       max-height: 88dvh;
       background: var(--bg-panel-solid);
       border: 1px solid var(--border-strong);
-      border-radius: var(--radius-lg);
+      border-radius: var(--radius-md);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
     }
 
     .modal-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border-subtle);
+      padding: 11px 15px;
+      border-bottom: 1px solid var(--border-hairline);
       background: var(--bg-elevated);
     }
 
-    .modal-head h3 { font-size: 15px; font-weight: 700; }
+    .modal-head h3 { font-size: 14px; font-weight: 700; }
 
     .modal-body {
-      padding: 14px 16px;
+      padding: 14px 15px;
       overflow-y: auto;
-      font-size: 13px;
+      font-size: 12.5px;
       line-height: 1.5;
     }
 
     .diag-stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 10px;
-      margin-bottom: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
     .stat-box {
       background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
+      border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
-      padding: 10px 12px;
+      padding: 9px 11px;
     }
 
     .stat-num {
-      font-size: 19px;
-      font-weight: 800;
+      font-size: 18px;
+      font-weight: 600;
       font-family: var(--font-mono);
       color: var(--accent-orange);
     }
@@ -913,27 +965,37 @@
     .stat-lbl { font-size: 11px; color: var(--text-secondary); }
 
     .diag-note {
-      background: rgba(245, 158, 11, 0.12);
+      background: rgba(245, 158, 11, 0.1);
       border: 1px solid rgba(245, 158, 11, 0.35);
       color: #fcd34d;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-radius: var(--radius-sm);
       margin-bottom: 12px;
-      font-size: 12.5px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 500;
       display: none;
     }
 
+    .diag-section-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
     .diag-list {
-      background: #0d0f13;
-      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
-      padding: 10px;
-      max-height: 220px;
+      padding: 8px 10px;
+      max-height: 180px;
       overflow-y: auto;
       font-family: var(--font-mono);
-      font-size: 11.5px;
-      margin-bottom: 14px;
+      font-size: 11px;
+      margin-bottom: 12px;
     }
 
     .diag-item {
@@ -952,13 +1014,14 @@
     .review-table td {
       text-align: left;
       padding: 8px;
-      border-bottom: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-hairline);
       vertical-align: top;
     }
 
     .review-table th {
       color: var(--text-secondary);
-      font-size: 11px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
       text-transform: uppercase;
       background: var(--bg-elevated);
     }
@@ -972,8 +1035,8 @@
   <!-- 3D Floating Callout Pin -->
   <div id="callout-layer">
     <svg id="callout-svg">
-      <circle id="callout-dot" cx="-20" cy="-20" r="4.5" fill="#ff5a1f" stroke="#111317" stroke-width="2" style="display:none;" />
-      <polyline id="callout-line" points="" fill="none" stroke="#ff5a1f" stroke-width="1.75" stroke-dasharray="4 3" style="display:none;" />
+      <circle id="callout-dot" cx="-20" cy="-20" r="4.5" fill="#ff5a1f" stroke="#0b0d11" stroke-width="2" style="display:none;" />
+      <polyline id="callout-line" points="" fill="none" stroke="#ff5a1f" stroke-width="1.5" stroke-dasharray="4 3" style="display:none;" />
     </svg>
     <div id="callout-tag">
       <div class="callout-title" id="callout-name"></div>
@@ -986,69 +1049,108 @@
 
   <!-- Top Header Bar -->
   <header class="top-bar">
-    <div class="top-bar-row">
+    <div class="top-bar-main">
       <div class="brand">
-        <span class="brand-dot"></span>
+        <span class="brand-marker"></span>
         <div>
-          <div class="brand-title">AnatoQuiz 3D • Membre Supérieur</div>
-          <div class="brand-sub">Constantine 3 • 45 muscles</div>
+          <span class="brand-title">AnatoQuiz 3D</span>
+          <span class="brand-sub">MEMBRE SUPÉRIEUR · 46</span>
         </div>
       </div>
 
-      <div style="display:flex;align-items:center;gap:6px;">
-        <span class="record-pill" id="record-pill">🏆 Record : --:--</span>
-        <button id="btn-toggle-header" class="btn-collapse-header" type="button">⚙️ Menu</button>
+      <div class="top-actions-right">
+        <span class="record-readout" id="record-pill">REC --:--</span>
+        <button id="btn-help" class="btn-hud btn-hud-icon-only" type="button" aria-label="Guide rapide" title="Guide rapide">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+        <button id="btn-settings-3d" class="btn-hud" type="button" aria-label="Réglages 3D">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>Réglages 3D</span>
+        </button>
+        <button id="btn-diagnostic" class="btn-hud" type="button" aria-label="Diagnostic 3D">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span class="btn-label-desktop">Diagnostic 3D</span>
+        </button>
       </div>
     </div>
 
-    <div class="top-controls mobile-collapsed" id="top-controls">
+    <div class="top-controls-row">
       <select id="region-filter" class="control-select" aria-label="Filtrer par région">
-        <option value="ALL">Tout le membre supérieur (45)</option>
+        <option value="ALL">Tout le membre supérieur (46)</option>
         <option value="EPAULE_BRAS">Épaule &amp; Bras (15)</option>
         <option value="AVANT_BRAS_ANT">Avant-bras — Antérieur (8)</option>
-        <option value="AVANT_BRAS_LAT_POST">Avant-bras — Latéral &amp; Postérieur (12)</option>
-        <option value="MAIN">Main (10)</option>
+        <option value="AVANT_BRAS_LAT_POST">Avant-bras — Lat. &amp; Post. (12)</option>
+        <option value="MAIN">Main (11)</option>
       </select>
 
       <div class="mode-switcher" role="group" aria-label="Mode de quiz">
-        <button id="btn-mode-1" class="mode-btn active" type="button">Mode 1 : Rapide</button>
-        <button id="btn-mode-2" class="mode-btn" type="button">Mode 2 : Fiche complète</button>
+        <button id="btn-mode-1" class="mode-btn active" type="button">Rapide</button>
+        <button id="btn-mode-2" class="mode-btn" type="button">Fiche complète</button>
       </div>
-
-      <button id="btn-diagnostic" class="btn-ghost" type="button">🩺 Diagnostic 3D</button>
     </div>
   </header>
 
-  <!-- Viewport Quick Controls -->
-  <div class="viewport-actions">
-    <button id="btn-turntable" class="vp-btn" type="button">🔄 Rotation 360°</button>
-    <button id="btn-layer-peel" class="vp-btn" type="button">🧅 Écarter les couches</button>
-    <button id="btn-flip-view" class="vp-btn" type="button">↔️ Ant / Post</button>
-    <button id="btn-toggle-neighbors" class="vp-btn" type="button">👁️ Voisins : Transparents</button>
-    <button id="btn-recenter" class="vp-btn" type="button">🎯 Recentrer</button>
+  <!-- First-Visit Slim Onboarding Tip -->
+  <div id="onboarding-tip" class="onboarding-tip">
+    <span>Astuce : glissez pour tourner à 360°, touchez un muscle bleu pour l'identifier, ou cliquez sur ? pour l'aide.</span>
+    <button id="btn-dismiss-tip" class="btn-action" type="button">Compris</button>
+  </div>
 
-    <div class="vp-sliders-card">
+  <!-- Quick Help Popover ("?") -->
+  <div id="help-popover" class="help-popover">
+    <div class="drawer-title">Guide rapide (3 gestes)</div>
+    <div class="help-step"><strong>1. Observer (360°) :</strong> Glisser pour pivoter, pincer/molette pour zoomer, double-glisser pour déplacer.</div>
+    <div class="help-step"><strong>2. Identifier :</strong> Saisir le nom français (<code>Entrée</code> pour vérifier, <code>Tab</code> pour révéler).</div>
+    <div class="help-step"><strong>3. Comparer :</strong> Toucher un muscle bleu translucide pour afficher son nom sans pénalité.</div>
+    <button id="btn-close-help" class="btn-action" type="button" style="align-self:flex-end;">Fermer</button>
+  </div>
+
+  <!-- Collapsible "Réglages 3D" Popover Drawer -->
+  <aside id="settings-drawer" class="settings-drawer">
+    <div class="drawer-title">Contrôles 3D</div>
+    <button id="btn-turntable" class="btn-hud drawer-btn" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      <span>Rotation 360°</span>
+    </button>
+    <button id="btn-layer-peel" class="btn-hud drawer-btn" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span>Écarter les couches</span>
+    </button>
+    <button id="btn-flip-view" class="btn-hud drawer-btn" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      <span>Ant / Post</span>
+    </button>
+    <button id="btn-toggle-neighbors" class="btn-hud drawer-btn" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span id="lbl-neighbors">Voisins : Transparents</span>
+    </button>
+    <button id="btn-recenter" class="btn-hud drawer-btn" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+      <span>Recentrer</span>
+    </button>
+
+    <div class="drawer-sliders">
       <div class="slider-row">
-        <div class="slider-label"><span>Opacité des os</span><span id="val-bone-opacity">85 %</span></div>
+        <div class="slider-label"><span>Opacité des os</span><span id="val-bone-opacity">85%</span></div>
         <input id="slider-bone-opacity" type="range" min="0" max="100" value="85" />
       </div>
       <div class="slider-row">
-        <div class="slider-label"><span>Muscles voisins</span><span id="val-neighbor-opacity">14 %</span></div>
+        <div class="slider-label"><span>Muscles voisins</span><span id="val-neighbor-opacity">14%</span></div>
         <input id="slider-neighbor-opacity" type="range" min="0" max="60" value="14" />
       </div>
     </div>
-  </div>
+  </aside>
 
-  <!-- Floating Side Cards -->
+  <!-- Floating Side Cards (Desktop >= 1100px) -->
   <aside class="side-card side-card-left" id="side-prev">
-    <div class="side-label">PRÉCÉDENT (Terminé)</div>
+    <div class="side-label">Précédent</div>
     <div class="side-value" id="prev-muscle-name">—</div>
     <div class="side-meta" id="prev-muscle-status">En attente</div>
   </aside>
 
   <aside class="side-card side-card-right" id="side-next">
-    <div class="side-label">À SUIVRE</div>
-    <div class="side-value" id="next-question-idx">Question 2 / 45</div>
+    <div class="side-label">À suivre</div>
+    <div class="side-value" id="next-question-idx">Question 2 / 46</div>
     <div class="side-meta" id="next-question-region">Membre supérieur</div>
   </aside>
 
@@ -1056,12 +1158,12 @@
   <main class="deck-container" id="quiz-deck">
     <div class="deck-header">
       <div class="deck-progress">
-        <span id="deck-counter">NOMMEZ-LE • 1 / 45</span>
-        <span class="region-pill" id="deck-region-pill">Épaule &amp; Bras</span>
+        <span id="deck-counter">NOMMEZ-LE • 1 / 46</span>
+        <span class="region-tag" id="deck-region-pill">Épaule &amp; Bras</span>
       </div>
       <div class="deck-stats">
-        <span id="deck-timer">⏱ 00:00</span>
-        <span id="deck-score">Score : 0 / 0</span>
+        <span id="deck-timer">00:00</span>
+        <span id="deck-score">0 / 0</span>
       </div>
     </div>
 
@@ -1070,7 +1172,7 @@
         id="muscle-input"
         class="quiz-input"
         type="text"
-        placeholder="Tapez le nom français du muscle en surbrillance…"
+        placeholder="Nom français du muscle en surbrillance…"
         autocomplete="off"
         autocorrect="off"
         autocapitalize="off"
@@ -1081,18 +1183,30 @@
 
     <div class="deck-actions">
       <div class="action-group">
-        <button id="btn-hint" class="btn-action" type="button">💡 Indice</button>
-        <button id="btn-reveal" class="btn-action" type="button">👁️ Révéler (Tab)</button>
-        <button id="btn-skip" class="btn-action" type="button">⏭️ Passer</button>
+        <button id="btn-hint" class="btn-action" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+          <span>Indice</span>
+        </button>
+        <button id="btn-reveal" class="btn-action" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Révéler (Tab)</span>
+        </button>
+        <button id="btn-skip" class="btn-action" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          <span>Passer</span>
+        </button>
       </div>
       <div class="action-group">
-        <button id="btn-restart" class="btn-action" type="button">↻ Recommencer</button>
+        <button id="btn-restart" class="btn-action" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <span>Recommencer</span>
+        </button>
       </div>
     </div>
 
     <div id="feedback-banner" class="feedback-banner">
       <span id="feedback-text"></span>
-      <button id="btn-next-after-reveal" class="btn-action" type="button" style="display:none;">Suivant →</button>
+      <button id="btn-next-after-reveal" class="btn-action" type="button" style="display:none;">Suivant</button>
     </div>
 
     <!-- Mode 2: Fiche complète -->
@@ -1106,14 +1220,22 @@
           <label for="input-terminaison">Terminaison</label>
           <textarea id="input-terminaison" rows="2" placeholder="Insertion distale…"></textarea>
         </div>
-        <div class="fiche-field fiche-full">
+        <div class="fiche-field">
           <label for="input-innervation">Innervation</label>
-          <input id="input-innervation" type="text" placeholder="Ex : nerf médian, nerf radial, nerf ulnaire…" />
+          <input id="input-innervation" type="text" placeholder="Ex : nerf médian, nerf radial…" />
+        </div>
+        <div class="fiche-field">
+          <label for="input-action">Action</label>
+          <textarea id="input-action" rows="2" placeholder="Mouvement(s) réalisé(s)…"></textarea>
         </div>
       </div>
-      <div class="deck-actions" style="margin-top:9px;">
-        <button id="btn-check-fiche" class="btn-primary" type="button" style="padding:8px 16px;font-size:13px;">Vérifier la fiche</button>
-        <span id="nerve-grade-badge" style="font-size:12.5px;font-weight:600;"></span>
+
+      <div class="deck-actions" style="margin-top:8px;">
+        <button id="btn-check-fiche" class="btn-primary" type="button" style="padding:7px 14px;font-size:12.5px;">Vérifier la fiche</button>
+        <div class="fiche-grades-row">
+          <span id="nerve-grade-badge"></span>
+          <span id="action-grade-badge"></span>
+        </div>
       </div>
 
       <div id="fiche-compare" class="fiche-compare">
@@ -1139,8 +1261,18 @@
         </div>
         <div class="compare-row">
           <div>
+            <div class="compare-col-title">Votre Innervation</div>
+            <div class="compare-text" id="cmp-user-innervation"></div>
+          </div>
+          <div>
             <div class="compare-col-title">Innervation (Polycopié)</div>
             <div class="compare-text" id="cmp-ref-innervation"></div>
+          </div>
+        </div>
+        <div class="compare-row">
+          <div>
+            <div class="compare-col-title">Votre Action</div>
+            <div class="compare-text" id="cmp-user-action"></div>
           </div>
           <div>
             <div class="compare-col-title">Action (Polycopié)</div>
@@ -1148,8 +1280,8 @@
           </div>
         </div>
         <div class="self-grade-bar">
-          <button id="btn-grade-ok" class="btn-grade-ok" type="button">J'ai bon ✓</button>
-          <button id="btn-grade-ko" class="btn-grade-ko" type="button">À revoir ✗</button>
+          <button id="btn-grade-ok" class="btn-grade-ok" type="button">J'ai bon</button>
+          <button id="btn-grade-ko" class="btn-grade-ko" type="button">À revoir</button>
         </div>
       </div>
     </section>
@@ -1163,14 +1295,15 @@
       <div class="progress-track" id="progress-track">
         <div class="progress-fill" id="progress-fill"></div>
       </div>
-      <div id="progress-pct" style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);margin-bottom:14px;">0 %</div>
+      <div id="progress-pct" style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);margin-bottom:14px;">0%</div>
 
       <div id="fallback-box" style="display:none;margin-top:8px;">
         <p style="color:#fca5a5;margin-bottom:14px;" id="fallback-reason">
           Impossible de charger automatiquement <code>./membre_superieur.glb</code> (ouverture locale <code>file://</code> ou fichier absent). Sélectionnez votre fichier <code>.glb</code> ci-dessous :
         </p>
         <label class="file-upload-label" for="glb-file-input">
-          📂 Charger membre_superieur.glb
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Charger membre_superieur.glb</span>
         </label>
         <input id="glb-file-input" class="file-upload-input" type="file" accept=".glb,.gltf" />
       </div>
@@ -1181,8 +1314,8 @@
   <div id="diag-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-head">
-        <h3>🩺 Diagnostic 3D — Maillages détectés</h3>
-        <button id="btn-close-diag" class="btn-ghost" type="button">Fermer</button>
+        <h3>Diagnostic 3D — Maillages détectés</h3>
+        <button id="btn-close-diag" class="btn-hud" type="button">Fermer</button>
       </div>
       <div class="modal-body">
         <div id="diag-bone-warning" class="diag-note">
@@ -1195,7 +1328,7 @@
             <div class="stat-lbl">Maillages totaux (.glb)</div>
           </div>
           <div class="stat-box">
-            <div class="stat-num" id="diag-matched-muscles">0 / 45</div>
+            <div class="stat-num" id="diag-matched-muscles">0 / 46</div>
             <div class="stat-lbl">Muscles reconnus</div>
           </div>
           <div class="stat-box">
@@ -1209,22 +1342,22 @@
         </div>
 
         <div id="diag-missing-box" style="display:none;margin-bottom:12px;">
-          <div style="font-weight:700;margin-bottom:4px;color:#fbbf24;">⚠️ Muscles cibles manquants (0 maillage associé)</div>
+          <div class="diag-section-title" style="color:#fbbf24;">Muscles cibles manquants (0 maillage associé)</div>
           <div class="diag-list" id="diag-missing-muscles" style="max-height:110px;"></div>
         </div>
 
-        <div style="font-weight:700;margin-bottom:6px;color:#93c5fd;">🔎 Vérification maillages "radialis"</div>
-        <div class="diag-list" id="diag-radialis-list" style="max-height:130px;">Aucun maillage radialis détecté.</div>
+        <div class="diag-section-title">Vérification maillages "radialis"</div>
+        <div class="diag-list" id="diag-radialis-list" style="max-height:120px;">Aucun maillage radialis détecté.</div>
 
-        <div style="font-weight:700;margin-bottom:6px;color:#e5e7eb;">🦴 Os du membre supérieur détectés</div>
-        <div class="diag-list" id="diag-bones-list" style="max-height:140px;">Aucun modèle chargé.</div>
+        <div class="diag-section-title">Os du membre supérieur détectés</div>
+        <div class="diag-list" id="diag-bones-list" style="max-height:130px;">Aucun modèle chargé.</div>
 
-        <div style="font-weight:700;margin-bottom:6px;color:#6ee7b7;">✅ Maillages musculaires associés (côté droit)</div>
+        <div class="diag-section-title" style="color:#6ee7b7;">Maillages musculaires associés (côté droit)</div>
         <div class="diag-list" id="diag-matched-list">Aucun modèle chargé.</div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-          <span style="font-weight:700;color:#fca5a5;">🚫 Exclus / Masqués</span>
-          <input id="diag-search-excluded" type="text" placeholder="Filtrer les maillages exclus…" style="background:#0d0f13;color:#f3f4f6;border:1px solid rgba(255,255,255,0.18);border-radius:6px;padding:4px 8px;font-size:12px;width:220px;outline:none;" />
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;flex-wrap:wrap;">
+          <span class="diag-section-title" style="margin-bottom:0;color:#fca5a5;">Exclus / Masqués</span>
+          <input id="diag-search-excluded" type="text" placeholder="Filtrer les maillages exclus…" style="background:#0a0c10;color:#eef1f5;border:1px solid rgba(255,255,255,0.16);border-radius:6px;padding:4px 8px;font-size:12px;width:220px;outline:none;" />
         </div>
         <div class="diag-list" id="diag-unmatched-list">Aucun modèle chargé.</div>
       </div>
@@ -1235,13 +1368,13 @@
   <div id="summary-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-head">
-        <h3>📊 Bilan de la session</h3>
-        <button id="btn-close-summary" class="btn-ghost" type="button">Fermer</button>
+        <h3>Bilan de la session</h3>
+        <button id="btn-close-summary" class="btn-hud" type="button">Fermer</button>
       </div>
       <div class="modal-body">
         <div class="diag-stats">
           <div class="stat-box">
-            <div class="stat-num" id="sum-accuracy">0 %</div>
+            <div class="stat-num" id="sum-accuracy">0%</div>
             <div class="stat-lbl">Précision</div>
           </div>
           <div class="stat-box">
@@ -1255,8 +1388,8 @@
         </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-          <button id="btn-replay-errors" class="btn-primary" type="button" style="padding:9px 16px;">Rejouer les erreurs</button>
-          <button id="btn-new-session" class="btn-ghost" type="button">Nouvelle session complète</button>
+          <button id="btn-replay-errors" class="btn-primary" type="button" style="padding:8px 14px;">Rejouer les erreurs</button>
+          <button id="btn-new-session" class="btn-hud" type="button">Nouvelle session complète</button>
         </div>
 
         <table class="review-table">
@@ -1281,7 +1414,7 @@
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
     // =========================================================================
-    // 1. CURRICULUM DATA — STRICTLY EXTRACTED FROM ATTACHED CONSTANTINE 3 PDFs
+    // 1. CURRICULUM DATA — STRICTLY EXTRACTED FROM ATTACHED CONSTANTINE 3 PDFs (46 MUSCLES)
     // =========================================================================
     const MUSCLES_DATA = [
       // --- ÉPAULE & BRAS (15) ---
@@ -1297,7 +1430,8 @@
         terminaison: 'bord latéral du sillon inter tuberculaire.',
         innervation: 'nerfs pectoraux médial et latéral (branche collatérale du plexus brachial).',
         nerveKeywords: ['pectoraux medial et lateral', 'pectoral medial', 'pectoral lateral'],
-        action: 'adducteur et rotateur médial du bras.'
+        action: 'adducteur et rotateur médial du bras.',
+        actionKeywords: ['adducteur', 'adduction', 'rotateur medial', 'rotation mediale']
       },
       {
         id: 'petit_pectoral',
@@ -1311,7 +1445,8 @@
         terminaison: 'processus coracoïde.',
         innervation: 'nerf pectoral médial (branche collatéral du plexus brachial).',
         nerveKeywords: ['pectoral medial'],
-        action: 'abaisse le processus coracoïde ou remonte les cotes.'
+        action: 'abaisse le processus coracoïde ou remonte les cotes.',
+        actionKeywords: ['abaisse', 'remonte']
       },
       {
         id: 'subclavier',
@@ -1325,7 +1460,8 @@
         terminaison: 'sillon sub clavier au niveau de la face inférieure de la clavicule.',
         innervation: 'nerf sub clavier (branche collatérale du plexus brachial).',
         nerveKeywords: ['sub clavier', 'subclavier', 'sous clavier'],
-        action: 'abaisse la clavicule ou remonte la 1ère cote.'
+        action: 'abaisse la clavicule ou remonte la 1ère cote.',
+        actionKeywords: ['abaisse', 'remonte']
       },
       {
         id: 'dentele_anterieur',
@@ -1339,7 +1475,8 @@
         terminaison: 'bord médial de la scapula.',
         innervation: 'nerf thoracique long (branche collatérale du plexus brachial).',
         nerveKeywords: ['thoracique long'],
-        action: 'glissement de la scapula contre le thorax.'
+        action: 'glissement de la scapula contre le thorax.',
+        actionKeywords: ['glissement']
       },
       {
         id: 'deltoide',
@@ -1353,7 +1490,8 @@
         terminaison: 'face antéro- latérale de l’humérus au niveau du v deltoïdien.',
         innervation: 'nerf axillaire.',
         nerveKeywords: ['axillaire'],
-        action: 'abducteur du bras et accessoirement anté-pulseur et rétro-pulseur.'
+        action: 'abducteur du bras et accessoirement anté-pulseur et rétro-pulseur.',
+        actionKeywords: ['abducteur', 'abduction', 'ante pulseur', 'retro pulseur']
       },
       {
         id: 'subscapulaire',
@@ -1367,7 +1505,8 @@
         terminaison: 'tubercule mineur de l’humérus.',
         innervation: 'nerf sub scapulaire (branche collatérale du plexus brachial).',
         nerveKeywords: ['sub scapulaire', 'subscapulaire', 'sous scapulaire'],
-        action: 'rotateur médial du bras.'
+        action: 'rotateur médial du bras.',
+        actionKeywords: ['rotateur medial', 'rotation mediale']
       },
       {
         id: 'supra_epineux',
@@ -1381,7 +1520,8 @@
         terminaison: 'la facette supérieure du tubercule majeur de l’humérus.',
         innervation: 'nerf supra scapulaire (branche collatérale du plexus brachial).',
         nerveKeywords: ['supra scapulaire', 'suprascapulaire', 'sus scapulaire'],
-        action: 'rotateur latéral et abducteur du bras.'
+        action: 'rotateur latéral et abducteur du bras.',
+        actionKeywords: ['rotateur lateral', 'rotation laterale', 'abducteur', 'abduction']
       },
       {
         id: 'infra_epineux',
@@ -1395,7 +1535,8 @@
         terminaison: 'la face postérieure du tubercule majeur de l’humérus.',
         innervation: 'nerf supra scapulaire (branche collatérale du plexus brachial).',
         nerveKeywords: ['supra scapulaire', 'suprascapulaire', 'sus scapulaire'],
-        action: 'rotateur latéral du bras.'
+        action: 'rotateur latéral du bras.',
+        actionKeywords: ['rotateur lateral', 'rotation laterale']
       },
       {
         id: 'petit_rond',
@@ -1409,7 +1550,8 @@
         terminaison: 'la facette inférieure du tubercule majeur de l’humérus.',
         innervation: 'nerf axillaire.',
         nerveKeywords: ['axillaire'],
-        action: 'rotateur latéral du bras et adducteur accessoire.'
+        action: 'rotateur latéral du bras et adducteur accessoire.',
+        actionKeywords: ['rotateur lateral', 'rotation laterale', 'adducteur', 'adduction']
       },
       {
         id: 'grand_rond',
@@ -1423,7 +1565,8 @@
         terminaison: 'bord médial du sillon inter tuberculaire.',
         innervation: 'nerf du grand rond (branche collatérale du plexus brachial).',
         nerveKeywords: ['grand rond', 'subscapulaire inferieur'],
-        action: 'adducteur et rotateur médial du bras.'
+        action: 'adducteur et rotateur médial du bras.',
+        actionKeywords: ['adducteur', 'adduction', 'rotateur medial', 'rotation mediale']
       },
       {
         id: 'grand_dorsal',
@@ -1437,7 +1580,8 @@
         terminaison: 'la crête du tubercule mineur de l’humérus et le fond du sillon inter tuberculaire.',
         innervation: 'nerf thoaco dorsal (branche collatérale du plexus brachial).',
         nerveKeywords: ['thoaco dorsal', 'thoraco dorsal', 'thoracodorsal'],
-        action: 'adducteur et rotateur médial du bras.'
+        action: 'adducteur et rotateur médial du bras.',
+        actionKeywords: ['adducteur', 'adduction', 'rotateur medial', 'rotation mediale']
       },
       {
         id: 'biceps_brachial',
@@ -1451,7 +1595,8 @@
         terminaison: 'par un tendon terminal sur la tubérosité radiale (tubérosité bicipitale).',
         innervation: 'nerf musculo cutané.',
         nerveKeywords: ['musculo cutane', 'musculocutane'],
-        action: 'fléchisseur de l’avant-bras, supinateur de l’avant-bras en pronation.'
+        action: 'fléchisseur de l’avant-bras, supinateur de l’avant-bras en pronation.',
+        actionKeywords: ['flechisseur', 'flexion', 'supinateur', 'supination']
       },
       {
         id: 'coraco_brachial',
@@ -1465,7 +1610,8 @@
         terminaison: 'face antéro- médiale de l’humérus.',
         innervation: 'nerf musculo cutané.',
         nerveKeywords: ['musculo cutane', 'musculocutane'],
-        action: 'propulseur et adducteur du bras.'
+        action: 'propulseur et adducteur du bras.',
+        actionKeywords: ['propulseur', 'adducteur', 'adduction']
       },
       {
         id: 'brachial',
@@ -1479,7 +1625,8 @@
         terminaison: 'processus coronoïde de l’ulna.',
         innervation: 'nerf musculo cutané.',
         nerveKeywords: ['musculo cutane', 'musculocutane'],
-        action: 'fléchisseur de l’avant-bras.'
+        action: 'fléchisseur de l’avant-bras.',
+        actionKeywords: ['flechisseur', 'flexion']
       },
       {
         id: 'triceps_brachial',
@@ -1493,7 +1640,8 @@
         terminaison: 'par un tendon terminal sur l’olécrane.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'extenseur du coude.'
+        action: 'extenseur du coude.',
+        actionKeywords: ['extenseur', 'extension']
       },
 
       // --- AVANT-BRAS — LOGE ANTÉRIEURE (8) ---
@@ -1509,7 +1657,8 @@
         terminaison: 'face latérale du radius.',
         innervation: 'nerf médian.',
         nerveKeywords: ['median'],
-        action: 'pronation, flexion de l’avant-bras.'
+        action: 'pronation, flexion de l’avant-bras.',
+        actionKeywords: ['pronation', 'flexion', 'flechisseur']
       },
       {
         id: 'flechisseur_radial_carpe',
@@ -1523,7 +1672,8 @@
         terminaison: 'base du 2ème métacarpien.',
         innervation: 'nerf médian.',
         nerveKeywords: ['median'],
-        action: 'flexion du poignet, abduction de la main.'
+        action: 'flexion du poignet, abduction de la main.',
+        actionKeywords: ['flexion', 'abduction']
       },
       {
         id: 'long_palmaire',
@@ -1537,7 +1687,8 @@
         terminaison: 'aponévrose palmaire moyenne.',
         innervation: 'nerf médian.',
         nerveKeywords: ['median'],
-        action: 'flexion du poignet.'
+        action: 'flexion du poignet.',
+        actionKeywords: ['flexion', 'flechisseur']
       },
       {
         id: 'flechisseur_ulnaire_carpe',
@@ -1551,7 +1702,8 @@
         terminaison: 'pisiforme.',
         innervation: 'nerf ulnaire.',
         nerveKeywords: ['ulnaire', 'cubital'],
-        action: 'flexion et adduction du poignet.'
+        action: 'flexion et adduction du poignet.',
+        actionKeywords: ['flexion', 'adduction']
       },
       {
         id: 'flechisseur_superficiel_doigts',
@@ -1565,7 +1717,8 @@
         terminaison: 'bords des phalanges moyennes des 4 derniers doigts.',
         innervation: 'nerf médian.',
         nerveKeywords: ['median'],
-        action: 'flexion des phalanges des doigts et de la main.'
+        action: 'flexion des phalanges des doigts et de la main.',
+        actionKeywords: ['flexion', 'flechisseur']
       },
       {
         id: 'flechisseur_profond_doigts',
@@ -1579,7 +1732,8 @@
         terminaison: 'base des phalanges distales des 4 derniers doigts.',
         innervation: 'les deux faisceaux latéraux : nerf médian, les deux faisceaux médiaux : nerf ulnaire.',
         nerveKeywords: ['median', 'ulnaire'],
-        action: 'flexion des phalanges des doigts et flexion de la main.'
+        action: 'flexion des phalanges des doigts et flexion de la main.',
+        actionKeywords: ['flexion', 'flechisseur']
       },
       {
         id: 'long_flechisseur_pouce',
@@ -1593,7 +1747,8 @@
         terminaison: 'base de la phalange distale du 1er doigt.',
         innervation: 'nerf médian.',
         nerveKeywords: ['median'],
-        action: 'flexion des phalanges du pouce.'
+        action: 'flexion des phalanges du pouce.',
+        actionKeywords: ['flexion', 'flechisseur']
       },
       {
         id: 'carre_pronateur',
@@ -1607,7 +1762,8 @@
         terminaison: '¼ inférieur de la face antérieure du radius.',
         innervation: 'nerf médian.',
         nerveKeywords: ['median'],
-        action: 'pronation de l’avant-bras et de la main.'
+        action: 'pronation de l’avant-bras et de la main.',
+        actionKeywords: ['pronation']
       },
 
       // --- AVANT-BRAS — LOGES LATÉRALE ET POSTÉRIEURE (12) ---
@@ -1623,7 +1779,8 @@
         terminaison: 'bord latéral du processus styloïde du radius.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'flexion de l’avant-bras, supination après une pronation préalable.'
+        action: 'flexion de l’avant-bras, supination après une pronation préalable.',
+        actionKeywords: ['flexion', 'supination']
       },
       {
         id: 'long_extenseur_radial_carpe',
@@ -1637,7 +1794,8 @@
         terminaison: 'base du 2ème métacarpien.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'extension et abduction de la main.'
+        action: 'extension et abduction de la main.',
+        actionKeywords: ['extension', 'abduction']
       },
       {
         id: 'court_extenseur_radial_carpe',
@@ -1651,7 +1809,8 @@
         terminaison: 'base du 3ème métacarpien.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'extension et abduction de la main.'
+        action: 'extension et abduction de la main.',
+        actionKeywords: ['extension', 'abduction']
       },
       {
         id: 'supinateur',
@@ -1665,7 +1824,8 @@
         terminaison: 'face latérale du radius.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'supination de l’avant-bras.'
+        action: 'supination de l’avant-bras.',
+        actionKeywords: ['supination', 'supinateur']
       },
       {
         id: 'extenseur_doigts',
@@ -1679,7 +1839,8 @@
         terminaison: 'bases des 2ème et 3ème phalanges des 4 derniers doigts.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'extension des phalanges distales et moyennes aboutissant à l’extension des 4 derniers doigts.'
+        action: 'extension des phalanges distales et moyennes aboutissant à l’extension des 4 derniers doigts.',
+        actionKeywords: ['extension', 'extenseur']
       },
       {
         id: 'extenseur_petit_doigt',
@@ -1693,7 +1854,8 @@
         terminaison: 'bases des 2ème et 3ème phalanges du 5ème doigt.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'extension de la phalange distale et moyenne aboutissant à l’extension du petit doigt.'
+        action: 'extension de la phalange distale et moyenne aboutissant à l’extension du petit doigt.',
+        actionKeywords: ['extension', 'extenseur']
       },
       {
         id: 'extenseur_ulnaire_carpe',
@@ -1707,7 +1869,8 @@
         terminaison: 'base du 5ème métacarpien.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'extension et adduction de la main.'
+        action: 'extension et adduction de la main.',
+        actionKeywords: ['extension', 'adduction']
       },
       {
         id: 'ancone',
@@ -1721,7 +1884,8 @@
         terminaison: 'face postérieure et latérale de l’olécrane.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'extenseur de l’avant-bras.'
+        action: 'extenseur de l’avant-bras.',
+        actionKeywords: ['extenseur', 'extension']
       },
       {
         id: 'long_abducteur_pouce',
@@ -1735,7 +1899,8 @@
         terminaison: 'base du 1er métacarpien.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'abduction et extension du pouce.'
+        action: 'abduction et extension du pouce.',
+        actionKeywords: ['abduction', 'extension']
       },
       {
         id: 'court_extenseur_pouce',
@@ -1749,7 +1914,8 @@
         terminaison: 'base de la phalange proximale du pouce.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'extension de la première phalange, puis extension et abduction du pouce.'
+        action: 'extension de la première phalange, puis extension et abduction du pouce.',
+        actionKeywords: ['extension', 'abduction']
       },
       {
         id: 'long_extenseur_pouce',
@@ -1763,7 +1929,8 @@
         terminaison: 'base de la phalange distale du pouce.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'extension de la phalange distale puis extension du pouce.'
+        action: 'extension de la phalange distale puis extension du pouce.',
+        actionKeywords: ['extension', 'extenseur']
       },
       {
         id: 'extenseur_index',
@@ -1777,7 +1944,8 @@
         terminaison: 'base des phalanges distale et moyenne de l’index.',
         innervation: 'nerf radial.',
         nerveKeywords: ['radial'],
-        action: 'extension des phalanges distale et moyenne puis extension de l’index.'
+        action: 'extension des phalanges distale et moyenne puis extension de l’index.',
+        actionKeywords: ['extension', 'extenseur']
       },
 
       // --- MAIN — THÉNAR, HYPOTHÉNAR ET LOGE MOYENNE (11) ---
@@ -1793,7 +1961,8 @@
         terminaison: 'base de la phalange proximale du pouce.',
         innervation: 'nerf médian.',
         nerveKeywords: ['median'],
-        action: 'abduction du pouce.'
+        action: 'abduction du pouce.',
+        actionKeywords: ['abduction', 'abducteur']
       },
       {
         id: 'opposant_pouce',
@@ -1807,7 +1976,8 @@
         terminaison: 'bord latéral du 1er métacarpien.',
         innervation: 'nerf médian.',
         nerveKeywords: ['median'],
-        action: 'opposition du pouce.'
+        action: 'opposition du pouce.',
+        actionKeywords: ['opposition']
       },
       {
         id: 'court_flechisseur_pouce',
@@ -1821,7 +1991,8 @@
         terminaison: 'base de la phalange proximale du pouce.',
         innervation: 'chef superficiel : nerf médian. Chef profond : nerf ulnaire.',
         nerveKeywords: ['median', 'ulnaire'],
-        action: 'flexion de la phalange proximale puis flexion du pouce, adduction du pouce.'
+        action: 'flexion de la phalange proximale puis flexion du pouce, adduction du pouce.',
+        actionKeywords: ['flexion', 'adduction']
       },
       {
         id: 'adducteur_pouce',
@@ -1835,7 +2006,23 @@
         terminaison: 'base de la phalange proximale du pouce.',
         innervation: 'nerf ulnaire.',
         nerveKeywords: ['ulnaire', 'cubital'],
-        action: 'adduction du pouce.'
+        action: 'adduction du pouce.',
+        actionKeywords: ['adduction', 'adducteur']
+      },
+      {
+        id: 'court_palmaire',
+        name: 'Court palmaire',
+        region: 'MAIN',
+        regionLabel: 'Main',
+        viewAxis: 'ANT',
+        synonyms: ['court palmaire', 'palmaire cutane', 'palmaris brevis'],
+        aliases: ['palmaris brevis', 'court palmaire', 'palmaire cutane'],
+        origine: 'aponévrose palmaire moyenne.',
+        terminaison: 'peau de l’éminence hypothénar.',
+        innervation: 'nerf ulnaire.',
+        nerveKeywords: ['ulnaire', 'cubital'],
+        action: 'creuse la paume, en plissant la peau.',
+        actionKeywords: ['creuse', 'pliss']
       },
       {
         id: 'abducteur_petit_doigt',
@@ -1849,7 +2036,8 @@
         terminaison: 'base de la phalange proximale du petit doigt.',
         innervation: 'nerf ulnaire.',
         nerveKeywords: ['ulnaire', 'cubital'],
-        action: 'abduction du petit doigt.'
+        action: 'abduction du petit doigt.',
+        actionKeywords: ['abduction', 'abducteur']
       },
       {
         id: 'court_flechisseur_petit_doigt',
@@ -1863,7 +2051,8 @@
         terminaison: 'base de la phalange proximale du petit doigt.',
         innervation: 'nerf ulnaire.',
         nerveKeywords: ['ulnaire', 'cubital'],
-        action: 'flexion de la phalange proximale sur le métacarpien, puis flexion du petit doigt.'
+        action: 'flexion de la phalange proximale sur le métacarpien, puis flexion du petit doigt.',
+        actionKeywords: ['flexion', 'flechisseur']
       },
       {
         id: 'opposant_petit_doigt',
@@ -1877,7 +2066,8 @@
         terminaison: 'bord médial du 5ème métacarpien.',
         innervation: 'nerf ulnaire.',
         nerveKeywords: ['ulnaire', 'cubital'],
-        action: 'opposition du petit doigt avec le pouce.'
+        action: 'opposition du petit doigt avec le pouce.',
+        actionKeywords: ['opposition']
       },
       {
         id: 'lombricaux',
@@ -1891,7 +2081,8 @@
         terminaison: 'tendons du muscle extenseur des doigts.',
         innervation: '1er et 2ème lombricaux : nerf médian. 3ème et 4ème lombricaux : nerf ulnaire.',
         nerveKeywords: ['median', 'ulnaire'],
-        action: 'flexion de la phalange proximale P1, extension de la phalange moyenne P2 et distale P3.'
+        action: 'flexion de la phalange proximale P1, extension de la phalange moyenne P2 et distale P3.',
+        actionKeywords: ['flexion', 'extension']
       },
       {
         id: 'interosseux_palmaires',
@@ -1905,7 +2096,8 @@
         terminaison: 'bases des phalanges proximales des 1ère ,2ème ,4ème et 5ème doigts et tendon extenseur homologue.',
         innervation: 'nerf ulnaire.',
         nerveKeywords: ['ulnaire', 'cubital'],
-        action: 'même action que les lombricaux + adduction des doigts.'
+        action: 'même action que les lombricaux + adduction des doigts.',
+        actionKeywords: ['adduction', 'flexion', 'extension']
       },
       {
         id: 'interosseux_dorsaux',
@@ -1919,12 +2111,13 @@
         terminaison: 'bases des phalanges proximales des 2ème ,3ème et 4ème doigts et tendon extenseur homologue.',
         innervation: 'nerf ulnaire.',
         nerveKeywords: ['ulnaire', 'cubital'],
-        action: 'même action que les lombricaux + abduction des doigts.'
+        action: 'même action que les lombricaux + abduction des doigts.',
+        actionKeywords: ['abduction', 'flexion', 'extension']
       }
     ];
 
     // =========================================================================
-    // 2. HIERARCHICAL NAME EXTRACTION, BLACKLIST & 4-STEP CLASSIFICATION
+    // 2. HIERARCHICAL NAME EXTRACTION & 4-STEP MESH CLASSIFICATION
     // =========================================================================
     const BLACKLIST_KEYWORDS = [
       'foot', 'of_foot', 'toe', 'hallucis', 'extensor_digitorum_brevis',
@@ -1962,6 +2155,14 @@
       'metacarp', 'phalang', 'phalanx', 'sesamoid'
     ];
 
+    const LATIN_R_WORDS = new Set([
+      'flexor', 'extensor', 'pronator', 'supinator', 'abductor', 'adductor',
+      'major', 'minor', 'anterior', 'posterior', 'inferior', 'superior',
+      'ulnar', 'palmar', 'levator', 'rotator', 'tensor',
+      'flechisseur', 'extenseur', 'pronateur', 'supinateur', 'abducteur',
+      'adducteur', 'anterieur', 'posterieur', 'subclavier'
+    ]);
+
     function getAnatomicalInfo(mesh, rootScene) {
       const rawSelfName = mesh.name || '';
       let rawParentName = '';
@@ -1997,36 +2198,23 @@
         .trim();
     }
 
-    const LATIN_R_WORDS = new Set([
-      'flexor', 'extensor', 'pronator', 'supinator', 'abductor', 'adductor',
-      'major', 'minor', 'anterior', 'posterior', 'inferior', 'superior',
-      'ulnar', 'palmar', 'levator', 'rotator', 'tensor', 'fléchisseur',
-      'flechisseur', 'extenseur', 'pronateur', 'supinateur', 'abducteur',
-      'adducteur', 'anterieur', 'posterieur', 'subclavier'
-    ]);
-
     function normalizeMuscleName(rawName) {
       if (!rawName) return '';
       let s = rawName
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '');
-      // Strip explicit side suffixes & numeric suffixes
       s = s.replace(/(\.r|_r|_right|\.right|\bright\b)([._\s-]?\d+)?/g, ' ');
       s = s.replace(/[._-]\d{1,3}(?=\s|$)/g, '');
-      // Strip tendon prefixes
       s = s.replace(/tendon[_\s]+sheath[_\s]+of[_\s]+/g, ' ');
       s = s.replace(/tendon[_\s]+of[_\s]+/g, ' ');
-      // Replace separators with spaces
       s = s.replace(/[_\-./()\[\]]/g, ' ');
-      // Strip trailing 'r' from tokens like radialisr, brachioradialisr, muscler, dorsir, etc.
       const tokens = s.split(/\s+/).filter(Boolean).map((tok) => {
         if (tok.length > 2 && tok.endsWith('r') && !LATIN_R_WORDS.has(tok)) {
           return tok.slice(0, -1);
         }
         return tok;
       });
-      // Strip muscle/musculus/tendon filler tokens
       return tokens
         .filter((tok) => !['musculus', 'musculi', 'muscle', 'muscles', 'tendon', 'sheath', 'm', 'of'].includes(tok))
         .join(' ')
@@ -2057,7 +2245,6 @@
     }
 
     function detectChainSide(mesh, rootScene, rawParentName, rawSelfName) {
-      // Check rawParentName first, then walk full parent chain, then rawSelfName
       const namesToCheck = [];
       if (rawParentName) namesToCheck.push(rawParentName);
       let cur = mesh.parent;
@@ -2076,17 +2263,11 @@
       return { side: 'UNKNOWN', detail: '' };
     }
 
-    function checkStepABlacklist(mesh, rootScene, rawParentName, rawSelfName, combinedRaw, boxTmp, centerTmp) {
+    function checkStepABlacklist(mesh, rootScene, rawParentName, rawSelfName, combinedRaw, boxTmp, centerTmp, sideInfo) {
       const low = combinedRaw.toLowerCase().trim();
       if (!low) return { reason: 'NON RECONNU', detail: 'nom vide' };
 
-      // 1. Check .r vs .l on parent chain / self
-      const sideInfo = detectChainSide(mesh, rootScene, rawParentName, rawSelfName);
-      if (sideInfo.side === 'LEFT') {
-        return { reason: 'LEFT', detail: sideInfo.detail };
-      }
       if (sideInfo.side === 'UNKNOWN') {
-        // Fallback to 3D world-space bounding box center X (center.x < 0 = right side, center.x > 0.02 = left side)
         boxTmp.setFromObject(mesh);
         if (!boxTmp.isEmpty()) {
           boxTmp.getCenter(centerTmp);
@@ -2096,14 +2277,12 @@
         }
       }
 
-      // 2. Foot, Lower-Limb, Head/Neck, Trunk/Back, Bursae & Ligaments Blacklist
       const lowUnderscore = low.replace(/\s+/g, '_');
       for (const kw of BLACKLIST_KEYWORDS) {
         if (low.includes(kw) || lowUnderscore.includes(kw)) {
           return { reason: 'BLACKLIST', detail: kw };
         }
       }
-
       return null;
     }
 
@@ -2112,7 +2291,6 @@
       return MUSCLE_OR_TENDON_HINTS.some((h) => low.includes(h));
     }
 
-    // Build sorted alias lookup (longest alias first)
     const ALIAS_ENTRIES = [];
     for (const m of MUSCLES_DATA) {
       for (const alias of m.aliases) {
@@ -2136,7 +2314,6 @@
     function isUpperLimbBoneName(combinedRaw) {
       const low = combinedRaw.toLowerCase();
       const spaced = low.replace(/[_\-.()\[\]]/g, ' ');
-      // Explicitly block any muscle/tendon/radialis/carpi words from ever matching as a bone
       if (/(radialis|flexor|extensor|brachioradialis|carpi|muscle|muscul|tendon|aponeurosis)/i.test(spaced)) {
         return false;
       }
@@ -2150,7 +2327,7 @@
     }
 
     // =========================================================================
-    // 3. THREE.JS SCENE, 3-POINT STUDIO LIGHTING & SHADERS/MATERIALS
+    // 3. THREE.JS SCENE, 3-POINT STUDIO LIGHTING & MATERIALS
     // =========================================================================
     const canvas = document.getElementById('webgl-canvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -2175,7 +2352,6 @@
     controls.autoRotate = false;
     controls.autoRotateSpeed = 1.8;
 
-    // 3-Point Studio Lighting (Key, Cool Fill, Crisp Rim)
     scene.add(new THREE.AmbientLight(0xffffff, 0.55));
     scene.add(new THREE.HemisphereLight(0xeef4ff, 0x1e293b, 0.7));
 
@@ -2191,7 +2367,6 @@
     rimLight.position.set(-1.5, 2.2, -3.2);
     scene.add(rimLight);
 
-    // Materials
     const matActive = new THREE.MeshStandardMaterial({
       color: 0xff5a1f,
       emissive: 0x8a2200,
@@ -2226,7 +2401,6 @@
       side: THREE.DoubleSide
     });
 
-    // Camera animation & Layer Peel state
     const camAnim = {
       active: false,
       startTime: 0,
@@ -2238,7 +2412,7 @@
     };
 
     let layerPeelEnabled = false;
-    let peelProgress = 0; // 0 = normal, 1 = peeled outward
+    let peelProgress = 0;
     let turntableEnabled = false;
 
     function cancelCamAnim() {
@@ -2316,9 +2490,9 @@
       const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
       const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
 
-      const elbowX = sx + (sx > window.innerWidth * 0.65 ? -45 : 45);
-      const elbowY = Math.max(95, sy - 38);
-      const tagX = sx > window.innerWidth * 0.65 ? elbowX - 24 : elbowX + 24;
+      const elbowX = sx + (sx > window.innerWidth * 0.65 ? -40 : 40);
+      const elbowY = Math.max(95, sy - 34);
+      const tagX = sx > window.innerWidth * 0.65 ? elbowX - 20 : elbowX + 20;
 
       elCalloutDot.setAttribute('cx', sx.toFixed(1));
       elCalloutDot.setAttribute('cy', sy.toFixed(1));
@@ -2331,11 +2505,8 @@
 
     function animate(now) {
       requestAnimationFrame(animate);
-
-      // Breathing pulse on active muscle (0.75 to 1.25)
       matActive.emissiveIntensity = 1.0 + 0.25 * Math.sin(now * 0.004);
 
-      // Smooth camera framing lerp
       if (camAnim.active) {
         const t = Math.min((now - camAnim.startTime) / camAnim.duration, 1);
         const ease = 1 - Math.pow(1 - t, 3);
@@ -2344,7 +2515,6 @@
         if (t >= 1) camAnim.active = false;
       }
 
-      // Smooth Layer Peel animation
       const targetPeel = layerPeelEnabled ? 1 : 0;
       if (Math.abs(peelProgress - targetPeel) > 0.002) {
         peelProgress += (targetPeel - peelProgress) * 0.12;
@@ -2361,11 +2531,11 @@
     requestAnimationFrame(animate);
 
     // =========================================================================
-    // 5. GLB LOADING, AUTO-FILTERING & LAYER PEEL VECTORS
+    // 5. GLB LOADING, AUTO-FILTERING & DIAGNOSTIC
     // =========================================================================
     let loadedRoot = null;
-    const muscleMeshes = new Map(); // muscle.id -> Mesh[]
-    const meshToMuscle = new Map(); // Mesh -> muscle
+    const muscleMeshes = new Map();
+    const meshToMuscle = new Map();
     const boneMeshes = [];
     const diagReport = { total: 0, matched: [], bones: [], unmatched: [], radialisLog: [] };
     let neighborsTransparent = true;
@@ -2386,6 +2556,28 @@
           m.position.copy(m.userData.origPos).addScaledVector(m.userData.peelVec, factor);
         }
       }
+    }
+
+    function registerMatchedMuscleMesh(obj, muscle, label, limbAxisCenter, boxTmp, centerTmp, logRad, tagSuffix = '') {
+      ensureAncestorsVisible(obj, loadedRoot);
+      obj.material = matInactive;
+      obj.renderOrder = 1;
+
+      obj.userData.origPos = obj.position.clone();
+      boxTmp.setFromObject(obj);
+      boxTmp.getCenter(centerTmp);
+      const radial = new THREE.Vector3(centerTmp.x - limbAxisCenter.x, 0, centerTmp.z - limbAxisCenter.z);
+      if (radial.lengthSq() < 0.0001) radial.set(-1, 0, 0.3);
+      radial.normalize().multiplyScalar(0.14);
+      obj.userData.peelVec = radial;
+
+      if (!muscleMeshes.has(muscle.id)) {
+        muscleMeshes.set(muscle.id, []);
+      }
+      muscleMeshes.get(muscle.id).push(obj);
+      meshToMuscle.set(obj, muscle);
+      diagReport.matched.push(`${label} → ${muscle.name}${tagSuffix}`);
+      logRad(`MUSCLE (${muscle.name})`);
     }
 
     function processLoadedGLTF(gltf) {
@@ -2412,13 +2604,6 @@
 
         const { rawParentName, rawSelfName, combinedRaw } = getAnatomicalInfo(obj, loadedRoot);
         const label = combinedRaw || obj.name || '(sans nom)';
-
-        // Ignore Z-Anatomy origin/insertion marker meshes (.or, .ol, .er, .el)
-        if (/\.(or|ol|er|el)([._\s-]?\d+)?$/i.test(rawParentName.trim()) || /\.(or|ol|er|el)([._\s-]?\d+)?$/i.test(rawSelfName.trim())) {
-          obj.visible = false;
-          diagReport.unmatched.push(`[ORIGINE/INSERTION] ${label}`);
-          return;
-        }
         const isRadialis = /radialis/i.test(combinedRaw);
         const logRad = (category) => {
           if (isRadialis) {
@@ -2426,7 +2611,15 @@
           }
         };
 
-        // STEP A0 — LEFT-SIDE CHECK ON PARENT FIRST
+        // 1. Ignore Z-Anatomy origin/insertion markers (.or, .ol, .er, .el)
+        if (/\.(or|ol|er|el)([._\s-]?\d+)?$/i.test(rawParentName.trim()) || /\.(or|ol|er|el)([._\s-]?\d+)?$/i.test(rawSelfName.trim())) {
+          obj.visible = false;
+          diagReport.unmatched.push(`[ORIGINE/INSERTION] ${label}`);
+          logRad('EXCLUDED');
+          return;
+        }
+
+        // 2. Left-side check on parent chain first
         const sideInfo = detectChainSide(obj, loadedRoot, rawParentName, rawSelfName);
         if (sideInfo.side === 'LEFT') {
           obj.visible = false;
@@ -2435,42 +2628,25 @@
           return;
         }
 
-        // STEP A1 — DIRECT OVERRIDE FOR THE 5 MUSCLES (BEFORE BLACKLIST OR NORMALIZER)
+        // 3. Direct overrides before blacklist or normalizer
         const checkStr = (rawParentName + ' ' + rawSelfName).toLowerCase().replace(/\s+/g, '_');
         let directMuscleId = null;
         if (checkStr.includes('flexor_carpi_radialis')) directMuscleId = 'flechisseur_radial_carpe';
         else if (checkStr.includes('brachioradialis')) directMuscleId = 'brachioradial';
         else if (checkStr.includes('extensor_carpi_radialis_longus')) directMuscleId = 'long_extenseur_radial_carpe';
         else if (checkStr.includes('extensor_carpi_radialis_brevis')) directMuscleId = 'court_extenseur_radial_carpe';
+        else if (checkStr.includes('palmaris_brevis')) directMuscleId = 'court_palmaire';
 
         if (directMuscleId) {
           const directMuscle = MUSCLES_DATA.find((m) => m.id === directMuscleId);
           if (directMuscle) {
-            ensureAncestorsVisible(obj, loadedRoot);
-            obj.material = matInactive;
-            obj.renderOrder = 1;
-
-            obj.userData.origPos = obj.position.clone();
-            boxTmp.setFromObject(obj);
-            boxTmp.getCenter(centerTmp);
-            const radial = new THREE.Vector3(centerTmp.x - limbAxisCenter.x, 0, centerTmp.z - limbAxisCenter.z);
-            if (radial.lengthSq() < 0.0001) radial.set(-1, 0, 0.3);
-            radial.normalize().multiplyScalar(0.14);
-            obj.userData.peelVec = radial;
-
-            if (!muscleMeshes.has(directMuscle.id)) {
-              muscleMeshes.set(directMuscle.id, []);
-            }
-            muscleMeshes.get(directMuscle.id).push(obj);
-            meshToMuscle.set(obj, directMuscle);
-            diagReport.matched.push(`${label} → ${directMuscle.name} [direct]`);
-            logRad(`MUSCLE (${directMuscle.name})`);
+            registerMatchedMuscleMesh(obj, directMuscle, label, limbAxisCenter, boxTmp, centerTmp, logRad, ' [direct]');
             return;
           }
         }
 
-        // STEP A — HARD BLACKLIST (NON-UPPER-LIMB)
-        const bl = checkStepABlacklist(obj, loadedRoot, rawParentName, rawSelfName, combinedRaw, boxTmp, centerTmp);
+        // 4. Hard blacklist (bbox X > 0.02 + non-upper-limb)
+        const bl = checkStepABlacklist(obj, loadedRoot, rawParentName, rawSelfName, combinedRaw, boxTmp, centerTmp, sideInfo);
         if (bl) {
           obj.visible = false;
           diagReport.unmatched.push(`[${bl.reason}] ${label} (${bl.detail})`);
@@ -2478,31 +2654,13 @@
           return;
         }
 
-        // STEP B — MUSCLE DICTIONARY MATCH FIRST (BEFORE BONES)
+        // 5. Muscle dictionary match before bone check
         const primaryForMuscle = rawParentName || rawSelfName;
         const matchedMuscle = matchMuscleFromCombined(primaryForMuscle) || matchMuscleFromCombined(combinedRaw);
         const muscleHint = isMuscleOrTendon(combinedRaw);
         if (matchedMuscle || muscleHint) {
           if (matchedMuscle) {
-            ensureAncestorsVisible(obj, loadedRoot);
-            obj.material = matInactive;
-            obj.renderOrder = 1;
-
-            obj.userData.origPos = obj.position.clone();
-            boxTmp.setFromObject(obj);
-            boxTmp.getCenter(centerTmp);
-            const radial = new THREE.Vector3(centerTmp.x - limbAxisCenter.x, 0, centerTmp.z - limbAxisCenter.z);
-            if (radial.lengthSq() < 0.0001) radial.set(-1, 0, 0.3);
-            radial.normalize().multiplyScalar(0.14);
-            obj.userData.peelVec = radial;
-
-            if (!muscleMeshes.has(matchedMuscle.id)) {
-              muscleMeshes.set(matchedMuscle.id, []);
-            }
-            muscleMeshes.get(matchedMuscle.id).push(obj);
-            meshToMuscle.set(obj, matchedMuscle);
-            diagReport.matched.push(`${label} → ${matchedMuscle.name}`);
-            logRad(`MUSCLE (${matchedMuscle.name})`);
+            registerMatchedMuscleMesh(obj, matchedMuscle, label, limbAxisCenter, boxTmp, centerTmp, logRad);
           } else {
             obj.visible = false;
             diagReport.unmatched.push(`[NON RECONNU] ${label}`);
@@ -2511,7 +2669,7 @@
           return;
         }
 
-        // STEP C — STRICT UPPER-LIMB BONE DETECTOR (ONLY IF NOT A MUSCLE)
+        // 6. Strict upper-limb bone check
         if (isUpperLimbBoneName(combinedRaw)) {
           ensureAncestorsVisible(obj, loadedRoot);
           if (obj.geometry && !obj.geometry.attributes.normal) {
@@ -2525,13 +2683,12 @@
           return;
         }
 
-        // STEP D — UNMATCHED LEFTOVER MESHES
+        // 7. Unmatched leftover
         obj.visible = false;
         diagReport.unmatched.push(`[NON RECONNU] ${label}`);
         logRad('EXCLUDED');
       });
 
-      // Recompute limb axis center from bones if available for cleaner radial peel
       if (boneMeshes.length > 0) {
         const boneBox = new THREE.Box3();
         for (const b of boneMeshes) boneBox.expandByObject(b);
@@ -2568,14 +2725,13 @@
 
     function updateDiagnosticUI() {
       document.getElementById('diag-total-meshes').textContent = String(diagReport.total);
-      document.getElementById('diag-matched-muscles').textContent = `${muscleMeshes.size} / 45`;
+      document.getElementById('diag-matched-muscles').textContent = `${muscleMeshes.size} / 46`;
       document.getElementById('diag-bones-count').textContent = String(boneMeshes.length);
       document.getElementById('diag-unmatched-count').textContent = String(diagReport.unmatched.length);
 
       const warn = document.getElementById('diag-bone-warning');
       warn.style.display = boneMeshes.length === 0 ? 'block' : 'none';
 
-      // Missing muscles among 46
       const missing = MUSCLES_DATA.filter((m) => !muscleMeshes.has(m.id));
       const missingBox = document.getElementById('diag-missing-box');
       if (missing.length > 0) {
@@ -2592,17 +2748,14 @@
         ? diagReport.radialisLog.map((line) => `<div class="diag-item">${escapeHtml(line)}</div>`).join('')
         : '<div class="diag-item">Aucun maillage contenant "radialis" trouvé.</div>';
 
-      // Bones list (or candidate bone hints if 0 detected)
       const bList = document.getElementById('diag-bones-list');
       if (diagReport.bones.length > 0) {
-        bList.innerHTML = diagReport.bones.map((b) => `<div class="diag-item">🦴 ${escapeHtml(b)}</div>`).join('');
+        bList.innerHTML = diagReport.bones.map((b) => `<div class="diag-item">${escapeHtml(b)}</div>`).join('');
       } else {
-        const boneHints = diagReport.unmatched.filter((u) =>
-          /(humer|radi|uln|scapul|clavic|carp|bone)/i.test(u)
-        );
+        const boneHints = diagReport.unmatched.filter((u) => /(humer|radi|uln|scapul|clavic|carp|bone)/i.test(u));
         bList.innerHTML = boneHints.length
           ? boneHints.map((h) => `<div class="diag-item" style="color:#fbbf24;">${escapeHtml(h)}</div>`).join('')
-          : '<div class="diag-item">Aucun os détecté ni exclu contenant humer/radi/uln/scapul/clavic/carp/bone.</div>';
+          : '<div class="diag-item">Aucun os détecté.</div>';
       }
 
       const mList = document.getElementById('diag-matched-list');
@@ -2644,7 +2797,7 @@
         if (xhr.lengthComputable && xhr.total > 0) {
           const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
           progressFill.style.width = `${pct}%`;
-          progressPct.textContent = `${pct} %`;
+          progressPct.textContent = `${pct}%`;
         }
       },
       () => {
@@ -2674,7 +2827,7 @@
           if (xhr.lengthComputable && xhr.total > 0) {
             const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
             progressFill.style.width = `${pct}%`;
-            progressPct.textContent = `${pct} %`;
+            progressPct.textContent = `${pct}%`;
           }
         },
         (err) => {
@@ -2699,7 +2852,7 @@
 
     renderer.domElement.addEventListener('pointerup', (e) => {
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-      if (dist > 6) return; // Ignore orbit drags
+      if (dist > 6) return;
 
       const rect = renderer.domElement.getBoundingClientRect();
       const ndc = new THREE.Vector2(
@@ -2731,7 +2884,7 @@
     }, { passive: true });
 
     // =========================================================================
-    // 7. QUIZ ENGINE, RECORDS (localStorage) & MODE 2 FICHE COMPLÈTE
+    // 7. QUIZ ENGINE, RECORDS & MODE 2 FICHE COMPLÈTE (WITH ACTION GRADING)
     // =========================================================================
     const state = {
       region: 'ALL',
@@ -2776,10 +2929,7 @@
       try {
         const pct = Math.round((score / Math.max(total, 1)) * 100);
         const prev = loadRecord(region);
-        const isBetter =
-          !prev ||
-          pct > prev.pct ||
-          (pct === prev.pct && elapsedSec < prev.time);
+        const isBetter = !prev || pct > prev.pct || (pct === prev.pct && elapsedSec < prev.time);
         if (isBetter) {
           localStorage.setItem(getRecordKey(region), JSON.stringify({ pct, time: elapsedSec }));
         }
@@ -2792,8 +2942,8 @@
     function updateRecordDisplay() {
       const rec = loadRecord(state.region);
       elRecordPill.textContent = rec
-        ? `🏆 Record : ${rec.pct}% • ${formatDuration(rec.time)}`
-        : '🏆 Record : --:--';
+        ? `REC ${rec.pct}% · ${formatDuration(rec.time)}`
+        : 'REC --:--';
     }
 
     function shuffleArray(arr) {
@@ -2814,10 +2964,10 @@
     function startTimer() {
       if (state.timerInterval) clearInterval(state.timerInterval);
       state.startTime = Date.now();
-      elTimer.textContent = '⏱ 00:00';
+      elTimer.textContent = '00:00';
       state.timerInterval = setInterval(() => {
         const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
-        elTimer.textContent = `⏱ ${formatDuration(elapsed)}`;
+        elTimer.textContent = formatDuration(elapsed);
       }, 1000);
     }
 
@@ -2879,7 +3029,6 @@
       const size = new THREE.Vector3();
       box.getSize(size);
       const radius = size.length() * 0.5;
-      // Wider framing so surrounding bones and joints remain visible
       const dist = Math.max(radius * 4.2, 0.35);
 
       let dir;
@@ -2908,7 +3057,7 @@
 
       elCounter.textContent = `NOMMEZ-LE • ${state.index + 1} / ${state.queue.length}`;
       elRegionPill.textContent = current.regionLabel;
-      elScore.textContent = `Score : ${state.score} / ${state.answeredCount}`;
+      elScore.textContent = `${state.score} / ${state.answeredCount}`;
 
       if (state.index + 1 < state.queue.length) {
         const nxt = state.queue[state.index + 1];
@@ -2922,7 +3071,6 @@
       elInput.value = '';
       elInput.disabled = false;
       elInput.className = 'quiz-input';
-      elInput.placeholder = 'Tapez le nom français du muscle en surbrillance…';
       elFeedback.className = 'feedback-banner';
       elBtnNextAfterReveal.style.display = 'none';
 
@@ -2931,7 +3079,9 @@
       document.getElementById('input-origine').value = '';
       document.getElementById('input-terminaison').value = '';
       document.getElementById('input-innervation').value = '';
+      document.getElementById('input-action').value = '';
       document.getElementById('nerve-grade-badge').textContent = '';
+      document.getElementById('action-grade-badge').textContent = '';
 
       highlightCurrentMuscle(current);
       setTimeout(() => elInput.focus(), 40);
@@ -2947,13 +3097,13 @@
       document.getElementById('prev-muscle-name').textContent = muscle.name;
       const elSt = document.getElementById('prev-muscle-status');
       if (status === 'ok') {
-        elSt.textContent = '✓ Correct';
+        elSt.textContent = 'Correct';
         elSt.className = 'side-meta badge-ok';
       } else if (status === 'skip') {
-        elSt.textContent = '⏭ Passé';
+        elSt.textContent = 'Passé';
         elSt.className = 'side-meta badge-skip';
       } else {
-        elSt.textContent = '✗ À revoir';
+        elSt.textContent = 'À revoir';
         elSt.className = 'side-meta badge-err';
       }
     }
@@ -2975,23 +3125,23 @@
           state.answeredCount++;
           state.results.push({ muscle: current, status: 'ok' });
           recordPreviousCard(current, 'ok');
-          elScore.textContent = `Score : ${state.score} / ${state.answeredCount}`;
+          elScore.textContent = `${state.score} / ${state.answeredCount}`;
 
-          elFeedbackText.textContent = `✓ Bravo ! ${current.name} — ${current.innervation}`;
+          elFeedbackText.textContent = `${current.name} — ${current.innervation}`;
           elFeedback.className = 'feedback-banner visible success';
           setTimeout(() => {
             state.index++;
             loadCurrentQuestion();
           }, 1150);
         } else {
-          elFeedbackText.textContent = `✓ ${current.name} identifié ! Complétez maintenant sa fiche :`;
+          elFeedbackText.textContent = `${current.name} identifié. Complétez sa fiche ci-dessous :`;
           elFeedback.className = 'feedback-banner visible success';
           elFichePanel.classList.add('visible');
           document.getElementById('input-origine').focus();
         }
       } else {
         elInput.className = 'quiz-input wrong';
-        elFeedbackText.textContent = '✗ Nom incorrect. Réessayez, demandez un indice ou révélez (Tab).';
+        elFeedbackText.textContent = 'Nom incorrect. Réessayez, demandez un indice ou révélez (Tab).';
         elFeedback.className = 'feedback-banner visible error';
       }
     }
@@ -3014,7 +3164,7 @@
       state.answeredCount++;
       state.results.push({ muscle: current, status: 'err' });
       recordPreviousCard(current, 'err');
-      elScore.textContent = `Score : ${state.score} / ${state.answeredCount}`;
+      elScore.textContent = `${state.score} / ${state.answeredCount}`;
 
       elInput.value = current.name;
       elInput.disabled = true;
@@ -3069,6 +3219,12 @@
       return muscle.nerveKeywords.some((kw) => norm.includes(kw));
     }
 
+    function gradeAction(userAction, muscle) {
+      const norm = normalizeText(userAction);
+      if (!norm) return false;
+      return muscle.actionKeywords.some((kw) => norm.includes(kw));
+    }
+
     document.getElementById('btn-check-fiche').addEventListener('click', () => {
       const current = state.queue[state.index];
       if (!current) return;
@@ -3076,23 +3232,26 @@
       const uOrig = document.getElementById('input-origine').value.trim();
       const uTerm = document.getElementById('input-terminaison').value.trim();
       const uNerve = document.getElementById('input-innervation').value.trim();
+      const uAction = document.getElementById('input-action').value.trim();
 
       const nerveOk = gradeNerve(uNerve, current);
-      const badge = document.getElementById('nerve-grade-badge');
-      if (nerveOk) {
-        badge.textContent = '✓ Innervation correcte';
-        badge.style.color = '#6ee7b7';
-      } else {
-        badge.textContent = '✗ Innervation à revoir';
-        badge.style.color = '#fca5a5';
-      }
+      const nerveBadge = document.getElementById('nerve-grade-badge');
+      nerveBadge.textContent = nerveOk ? 'Innervation : Correcte' : 'Innervation : À revoir';
+      nerveBadge.style.color = nerveOk ? '#6ee7b7' : '#fca5a5';
+
+      const actionOk = gradeAction(uAction, current);
+      const actionBadge = document.getElementById('action-grade-badge');
+      actionBadge.textContent = actionOk ? 'Action : Correcte' : 'Action : À revoir';
+      actionBadge.style.color = actionOk ? '#6ee7b7' : '#fca5a5';
 
       document.getElementById('cmp-user-origine').textContent = uOrig || '(vide)';
       document.getElementById('cmp-ref-origine').innerHTML = highlightMatchingKeywords(uOrig, current.origine);
       document.getElementById('cmp-user-terminaison').textContent = uTerm || '(vide)';
       document.getElementById('cmp-ref-terminaison').innerHTML = highlightMatchingKeywords(uTerm, current.terminaison);
-      document.getElementById('cmp-ref-innervation').textContent = current.innervation;
-      document.getElementById('cmp-ref-action').textContent = current.action;
+      document.getElementById('cmp-user-innervation').textContent = uNerve || '(vide)';
+      document.getElementById('cmp-ref-innervation').innerHTML = highlightMatchingKeywords(uNerve, current.innervation);
+      document.getElementById('cmp-user-action').textContent = uAction || '(vide)';
+      document.getElementById('cmp-ref-action').innerHTML = highlightMatchingKeywords(uAction, current.action);
 
       elFicheCompare.classList.add('visible');
     });
@@ -3125,7 +3284,7 @@
 
       saveRecordIfBest(state.region, state.score, state.results.length, elapsed);
 
-      document.getElementById('sum-accuracy').textContent = `${pct} %`;
+      document.getElementById('sum-accuracy').textContent = `${pct}%`;
       document.getElementById('sum-score').textContent = `${state.score} / ${state.results.length}`;
       document.getElementById('sum-time').textContent = formatDuration(elapsed);
 
@@ -3134,10 +3293,10 @@
         .map((r) => {
           const badge =
             r.status === 'ok'
-              ? '<span class="badge-ok">✓ Correct</span>'
+              ? '<span class="badge-ok">Correct</span>'
               : r.status === 'skip'
-                ? '<span class="badge-skip">⏭ Passé</span>'
-                : '<span class="badge-err">✗ À revoir</span>';
+                ? '<span class="badge-skip">Passé</span>'
+                : '<span class="badge-err">À revoir</span>';
           return `
             <tr>
               <td><strong>${escapeHtml(r.muscle.name)}</strong></td>
@@ -3161,7 +3320,7 @@
     }
 
     // =========================================================================
-    // 8. EVENT LISTENERS (CONTROLS, SLIDERS, MOBILE HEADER)
+    // 8. EVENT LISTENERS, SETTINGS DRAWER & ONBOARDING
     // =========================================================================
     document.getElementById('btn-submit').addEventListener('click', handleNameSubmit);
     elInput.addEventListener('keydown', (e) => {
@@ -3205,12 +3364,55 @@
       }
     });
 
-    // Mobile collapsible header
-    document.getElementById('btn-toggle-header').addEventListener('click', () => {
-      document.getElementById('top-controls').classList.toggle('mobile-collapsed');
+    // Settings 3D Drawer & Help Popover
+    const settingsDrawer = document.getElementById('settings-drawer');
+    const helpPopover = document.getElementById('help-popover');
+    const btnSettings3d = document.getElementById('btn-settings-3d');
+    const btnHelp = document.getElementById('btn-help');
+
+    btnSettings3d.addEventListener('click', () => {
+      const open = settingsDrawer.classList.toggle('visible');
+      btnSettings3d.classList.toggle('active', open);
+      if (open) {
+        helpPopover.classList.remove('visible');
+        btnHelp.classList.remove('active');
+      }
     });
 
-    // Viewport animation toggles & sliders
+    btnHelp.addEventListener('click', () => {
+      const open = helpPopover.classList.toggle('visible');
+      btnHelp.classList.toggle('active', open);
+      if (open) {
+        settingsDrawer.classList.remove('visible');
+        btnSettings3d.classList.remove('active');
+      }
+    });
+
+    document.getElementById('btn-close-help').addEventListener('click', () => {
+      helpPopover.classList.remove('visible');
+      btnHelp.classList.remove('active');
+    });
+
+    // First-visit slim onboarding tip
+    const onboardingTip = document.getElementById('onboarding-tip');
+    try {
+      if (!localStorage.getItem('anatoquiz3d_onboarded_v1')) {
+        onboardingTip.classList.add('visible');
+      }
+    } catch {
+      onboardingTip.classList.add('visible');
+    }
+
+    document.getElementById('btn-dismiss-tip').addEventListener('click', () => {
+      onboardingTip.classList.remove('visible');
+      try {
+        localStorage.setItem('anatoquiz3d_onboarded_v1', '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+    });
+
+    // 3D Viewport Controls
     document.getElementById('btn-turntable').addEventListener('click', (e) => {
       turntableEnabled = !turntableEnabled;
       controls.autoRotate = turntableEnabled;
@@ -3229,11 +3431,11 @@
       startCameraLerp(controls.target.clone().add(offset), controls.target.clone());
     });
 
-    document.getElementById('btn-toggle-neighbors').addEventListener('click', (e) => {
+    document.getElementById('btn-toggle-neighbors').addEventListener('click', () => {
       neighborsTransparent = !neighborsTransparent;
-      e.currentTarget.textContent = neighborsTransparent
-        ? '👁️ Voisins : Transparents'
-        : '👁️ Voisins : Masqués';
+      document.getElementById('lbl-neighbors').textContent = neighborsTransparent
+        ? 'Voisins : Transparents'
+        : 'Voisins : Masqués';
       const current = state.queue[state.index];
       highlightCurrentMuscle(current);
     });
@@ -3245,14 +3447,14 @@
 
     document.getElementById('slider-bone-opacity').addEventListener('input', (e) => {
       const val = Number(e.target.value);
-      document.getElementById('val-bone-opacity').textContent = `${val} %`;
+      document.getElementById('val-bone-opacity').textContent = `${val}%`;
       matBone.opacity = val / 100;
       for (const b of boneMeshes) b.visible = val > 0;
     });
 
     document.getElementById('slider-neighbor-opacity').addEventListener('input', (e) => {
       const val = Number(e.target.value);
-      document.getElementById('val-neighbor-opacity').textContent = `${val} %`;
+      document.getElementById('val-neighbor-opacity').textContent = `${val}%`;
       matInactive.opacity = val / 100;
     });
 
