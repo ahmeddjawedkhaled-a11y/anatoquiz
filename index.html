@@ -1025,26 +1025,28 @@
       text-transform: uppercase;
       background: var(--bg-elevated);
     }
-    @media (max-width: 768px) {
-      .hud-header,
-      .settings-drawer,
-      .quiz-card,
-      .callout-tag,
-      .modal-card,
-      .peek-tooltip,
-      .onboarding-tip,
-      .loader-card {
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-      }
-      .hud-header,
-      .settings-drawer,
-      .quiz-card,
-      .modal-card {
-        background: rgba(18, 21, 27, 0.96);
-      }
+    body.lite-mode .hud-header,
+    body.lite-mode .settings-drawer,
+    body.lite-mode .quiz-card,
+    body.lite-mode .callout-tag,
+    body.lite-mode .modal-card,
+    body.lite-mode .peek-tooltip,
+    body.lite-mode .onboarding-tip,
+    body.lite-mode .loader-card {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
     }
-
+    body.lite-mode .hud-header,
+    body.lite-mode .settings-drawer,
+    body.lite-mode .quiz-card,
+    body.lite-mode .modal-card {
+      background: rgba(18, 21, 27, 0.96);
+    }
+    body.lite-mode .drawer-btn.disabled-in-lite,
+    body.lite-mode .slider-row.disabled-in-lite {
+      opacity: 0.42;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
@@ -1147,6 +1149,10 @@
     <button id="btn-recenter" class="btn-hud drawer-btn" type="button">
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
       <span>Recentrer</span>
+    </button>
+    <button id="btn-perf-mode" class="btn-hud drawer-btn" type="button" title="Basculer entre le rendu complet et le mode léger (sans transparence ni muscles voisins)">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span id="lbl-perf-mode">Mode : Normal</span>
     </button>
 
     <div class="drawer-sliders">
@@ -2350,14 +2356,8 @@
     // 3. THREE.JS SCENE, 3-POINT STUDIO LIGHTING & MATERIALS
     // =========================================================================
     const canvas = document.getElementById('webgl-canvas');
-    const isCompactViewport = window.innerWidth < 768;
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: !isCompactViewport,
-      alpha: true,
-      powerPreference: 'high-performance'
-    });
-    renderer.setPixelRatio(isCompactViewport ? Math.min(window.devicePixelRatio, 1.25) : Math.min(window.devicePixelRatio, 2));
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2378,13 +2378,58 @@
     controls.autoRotate = false;
     controls.autoRotateSpeed = 1.8;
 
-    scene.add(new THREE.HemisphereLight(0xeef4ff, 0x1e293b, 0.95));
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+    scene.add(ambientLight);
+    const hemiLight = new THREE.HemisphereLight(0xeef4ff, 0x1e293b, 0.7);
+    scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
     keyLight.position.set(1.8, 2.8, 3.2);
     scene.add(keyLight);
 
-    const matActive = new THREE.MeshLambertMaterial({
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.85);
+    fillLight.position.set(-2.5, 0.8, 2.0);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xfef3c7, 1.1);
+    rimLight.position.set(-1.5, 2.2, -3.2);
+    scene.add(rimLight);
+
+    const matActive = new THREE.MeshStandardMaterial({
+      color: 0xff5a1f,
+      emissive: 0x8a2200,
+      emissiveIntensity: 1.0,
+      roughness: 0.3,
+      metalness: 0.08,
+      transparent: false,
+      opacity: 1.0,
+      depthWrite: true,
+      side: THREE.DoubleSide
+    });
+
+    const matInactive = new THREE.MeshStandardMaterial({
+      color: 0x2b59c3,
+      emissive: 0x05102a,
+      roughness: 0.45,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+
+    const matBone = new THREE.MeshStandardMaterial({
+      color: 0xf8f9fa,
+      emissive: 0x111318,
+      roughness: 0.55,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: true,
+      side: THREE.DoubleSide
+    });
+
+    const matActiveLite = new THREE.MeshLambertMaterial({
       color: 0xff5a1f,
       emissive: 0x8a2200,
       emissiveIntensity: 1.0,
@@ -2394,20 +2439,11 @@
       side: THREE.FrontSide
     });
 
-    const matInactive = new THREE.MeshLambertMaterial({
-      color: 0x2b59c3,
-      emissive: 0x05102a,
-      transparent: true,
-      opacity: 0.14,
-      depthWrite: false,
-      side: THREE.FrontSide
-    });
-
-    const matBone = new THREE.MeshLambertMaterial({
+    const matBoneLite = new THREE.MeshLambertMaterial({
       color: 0xf8f9fa,
       emissive: 0x111318,
-      transparent: true,
-      opacity: 0.85,
+      transparent: false,
+      opacity: 1.0,
       depthWrite: true,
       side: THREE.FrontSide
     });
@@ -2435,8 +2471,11 @@
     renderer.domElement.addEventListener('touchstart', cancelCamAnim, { passive: true });
     renderer.domElement.addEventListener('wheel', cancelCamAnim, { passive: true });
 
+    let liteMode = false;
     let renderRequested = false;
+
     function requestRender() {
+      if (!liteMode) return;
       if (!renderRequested) {
         renderRequested = true;
         requestAnimationFrame(animate);
@@ -2455,10 +2494,9 @@
     }
 
     window.addEventListener('resize', () => {
-      const compact = window.innerWidth < 768;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(compact ? Math.min(window.devicePixelRatio, 1.25) : Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(liteMode ? 1 : Math.min(window.devicePixelRatio, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
       requestRender();
     });
@@ -2489,7 +2527,6 @@
       elCalloutTag.classList.add('visible');
       elCalloutDot.style.display = 'block';
       elCalloutLine.style.display = 'block';
-      requestRender();
     }
 
     function hideCalloutPin() {
@@ -2530,7 +2567,11 @@
 
     function animate(now) {
       renderRequested = false;
-      let needsMore = false;
+      let needsMore = !liteMode;
+
+      if (!liteMode) {
+        matActive.emissiveIntensity = 1.0 + 0.25 * Math.sin(now * 0.004);
+      }
 
       if (camAnim.active) {
         const t = Math.min((now - camAnim.startTime) / camAnim.duration, 1);
@@ -2559,10 +2600,14 @@
       updateCalloutProjection();
 
       if (needsMore || controlsMoved || turntableEnabled) {
-        requestRender();
+        if (liteMode) {
+          requestRender();
+        } else {
+          requestAnimationFrame(animate);
+        }
       }
     }
-    requestRender();
+    requestAnimationFrame(animate);
 
     // =========================================================================
     // 5. GLB LOADING, AUTO-FILTERING & DIAGNOSTIC
@@ -2709,7 +2754,7 @@
           if (obj.geometry && !obj.geometry.attributes.normal) {
             obj.geometry.computeVertexNormals();
           }
-          obj.material = matBone;
+          obj.material = liteMode ? matBoneLite : matBone;
           obj.renderOrder = 0;
           boneMeshes.push(obj);
           diagReport.bones.push(label);
@@ -3036,10 +3081,10 @@
         for (const m of meshes) {
           if (isTarget) {
             m.visible = true;
-            m.material = matActive;
+            m.material = liteMode ? matActiveLite : matActive;
             m.renderOrder = 2;
           } else {
-            m.visible = neighborsTransparent;
+            m.visible = !liteMode && neighborsTransparent;
             m.material = matInactive;
             m.renderOrder = 1;
           }
@@ -3447,7 +3492,87 @@
       }
     });
 
+    let savedNeighborsBeforeLite = true;
+
+    function applyPerfMode(enableLite, persist = true) {
+      const wasLite = liteMode;
+      liteMode = Boolean(enableLite);
+      document.body.classList.toggle('lite-mode', liteMode);
+
+      const btnPerf = document.getElementById('btn-perf-mode');
+      const lblPerf = document.getElementById('lbl-perf-mode');
+      if (btnPerf) btnPerf.classList.toggle('active', liteMode);
+      if (lblPerf) lblPerf.textContent = liteMode ? 'Mode : Lite' : 'Mode : Normal';
+
+      const btnNeighbors = document.getElementById('btn-toggle-neighbors');
+      const boneSliderRow = document.getElementById('slider-bone-opacity')?.closest('.slider-row');
+      const neighborSliderRow = document.getElementById('slider-neighbor-opacity')?.closest('.slider-row');
+
+      if (liteMode) {
+        if (!wasLite) savedNeighborsBeforeLite = neighborsTransparent;
+        neighborsTransparent = false;
+        document.getElementById('lbl-neighbors').textContent = 'Voisins : Masqués (Lite)';
+        if (btnNeighbors) btnNeighbors.classList.add('disabled-in-lite');
+        if (boneSliderRow) boneSliderRow.classList.add('disabled-in-lite');
+        if (neighborSliderRow) neighborSliderRow.classList.add('disabled-in-lite');
+
+        ambientLight.visible = false;
+        fillLight.visible = false;
+        rimLight.visible = false;
+        hemiLight.intensity = 0.95;
+        keyLight.intensity = 1.45;
+        renderer.setPixelRatio(1);
+        for (const b of boneMeshes) {
+          b.material = matBoneLite;
+          b.visible = true;
+        }
+      } else {
+        if (wasLite) neighborsTransparent = savedNeighborsBeforeLite;
+        document.getElementById('lbl-neighbors').textContent = neighborsTransparent
+          ? 'Voisins : Transparents'
+          : 'Voisins : Masqués';
+        if (btnNeighbors) btnNeighbors.classList.remove('disabled-in-lite');
+        if (boneSliderRow) boneSliderRow.classList.remove('disabled-in-lite');
+        if (neighborSliderRow) neighborSliderRow.classList.remove('disabled-in-lite');
+
+        ambientLight.visible = true;
+        fillLight.visible = true;
+        rimLight.visible = true;
+        hemiLight.intensity = 0.7;
+        keyLight.intensity = 1.4;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        const boneVal = Number(document.getElementById('slider-bone-opacity').value);
+        matBone.opacity = boneVal / 100;
+        for (const b of boneMeshes) {
+          b.material = matBone;
+          b.visible = boneVal > 0;
+        }
+      }
+
+      if (persist) {
+        try {
+          localStorage.setItem('anatoquiz3d_perf_mode_v1', liteMode ? 'lite' : 'normal');
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+
+      const current = state.queue[state.index];
+      highlightCurrentMuscle(current);
+
+      if (liteMode) {
+        renderRequested = false;
+        requestRender();
+      } else if (wasLite) {
+        requestAnimationFrame(animate);
+      }
+    }
+
     // 3D Viewport Controls
+    document.getElementById('btn-perf-mode').addEventListener('click', () => {
+      applyPerfMode(!liteMode, true);
+    });
+
     document.getElementById('btn-turntable').addEventListener('click', (e) => {
       turntableEnabled = !turntableEnabled;
       controls.autoRotate = turntableEnabled;
@@ -3469,7 +3594,9 @@
     });
 
     document.getElementById('btn-toggle-neighbors').addEventListener('click', () => {
+      if (liteMode) return;
       neighborsTransparent = !neighborsTransparent;
+      savedNeighborsBeforeLite = neighborsTransparent;
       document.getElementById('lbl-neighbors').textContent = neighborsTransparent
         ? 'Voisins : Transparents'
         : 'Voisins : Masqués';
@@ -3483,19 +3610,27 @@
     });
 
     document.getElementById('slider-bone-opacity').addEventListener('input', (e) => {
+      if (liteMode) return;
       const val = Number(e.target.value);
       document.getElementById('val-bone-opacity').textContent = `${val}%`;
       matBone.opacity = val / 100;
       for (const b of boneMeshes) b.visible = val > 0;
-      requestRender();
     });
 
     document.getElementById('slider-neighbor-opacity').addEventListener('input', (e) => {
+      if (liteMode) return;
       const val = Number(e.target.value);
       document.getElementById('val-neighbor-opacity').textContent = `${val}%`;
       matInactive.opacity = val / 100;
-      requestRender();
     });
+
+    try {
+      if (localStorage.getItem('anatoquiz3d_perf_mode_v1') === 'lite') {
+        applyPerfMode(true, false);
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
 
     // Modals
     document.getElementById('btn-diagnostic').addEventListener('click', () => {
