@@ -1025,6 +1025,26 @@
       text-transform: uppercase;
       background: var(--bg-elevated);
     }
+    @media (max-width: 768px) {
+      .hud-header,
+      .settings-drawer,
+      .quiz-card,
+      .callout-tag,
+      .modal-card,
+      .peek-tooltip,
+      .onboarding-tip,
+      .loader-card {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      .hud-header,
+      .settings-drawer,
+      .quiz-card,
+      .modal-card {
+        background: rgba(18, 21, 27, 0.96);
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -2330,8 +2350,14 @@
     // 3. THREE.JS SCENE, 3-POINT STUDIO LIGHTING & MATERIALS
     // =========================================================================
     const canvas = document.getElementById('webgl-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const isCompactViewport = window.innerWidth < 768;
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: !isCompactViewport,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(isCompactViewport ? Math.min(window.devicePixelRatio, 1.25) : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2352,53 +2378,38 @@
     controls.autoRotate = false;
     controls.autoRotateSpeed = 1.8;
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-    scene.add(new THREE.HemisphereLight(0xeef4ff, 0x1e293b, 0.7));
+    scene.add(new THREE.HemisphereLight(0xeef4ff, 0x1e293b, 0.95));
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
     keyLight.position.set(1.8, 2.8, 3.2);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.85);
-    fillLight.position.set(-2.5, 0.8, 2.0);
-    scene.add(fillLight);
-
-    const rimLight = new THREE.DirectionalLight(0xfef3c7, 1.1);
-    rimLight.position.set(-1.5, 2.2, -3.2);
-    scene.add(rimLight);
-
-    const matActive = new THREE.MeshStandardMaterial({
+    const matActive = new THREE.MeshLambertMaterial({
       color: 0xff5a1f,
       emissive: 0x8a2200,
       emissiveIntensity: 1.0,
-      roughness: 0.3,
-      metalness: 0.08,
       transparent: false,
       opacity: 1.0,
       depthWrite: true,
-      side: THREE.DoubleSide
+      side: THREE.FrontSide
     });
 
-    const matInactive = new THREE.MeshStandardMaterial({
+    const matInactive = new THREE.MeshLambertMaterial({
       color: 0x2b59c3,
       emissive: 0x05102a,
-      roughness: 0.45,
-      metalness: 0.05,
       transparent: true,
       opacity: 0.14,
       depthWrite: false,
-      side: THREE.DoubleSide
+      side: THREE.FrontSide
     });
 
-    const matBone = new THREE.MeshStandardMaterial({
+    const matBone = new THREE.MeshLambertMaterial({
       color: 0xf8f9fa,
       emissive: 0x111318,
-      roughness: 0.55,
-      metalness: 0.05,
       transparent: true,
       opacity: 0.85,
       depthWrite: true,
-      side: THREE.DoubleSide
+      side: THREE.FrontSide
     });
 
     const camAnim = {
@@ -2424,6 +2435,15 @@
     renderer.domElement.addEventListener('touchstart', cancelCamAnim, { passive: true });
     renderer.domElement.addEventListener('wheel', cancelCamAnim, { passive: true });
 
+    let renderRequested = false;
+    function requestRender() {
+      if (!renderRequested) {
+        renderRequested = true;
+        requestAnimationFrame(animate);
+      }
+    }
+    controls.addEventListener('change', requestRender);
+
     function startCameraLerp(toPos, toTarget) {
       camAnim.fromPos.copy(camera.position);
       camAnim.fromTarget.copy(controls.target);
@@ -2431,12 +2451,16 @@
       camAnim.toTarget.copy(toTarget);
       camAnim.startTime = performance.now();
       camAnim.active = true;
+      requestRender();
     }
 
     window.addEventListener('resize', () => {
+      const compact = window.innerWidth < 768;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(compact ? Math.min(window.devicePixelRatio, 1.25) : Math.min(window.devicePixelRatio, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
+      requestRender();
     });
 
     // =========================================================================
@@ -2465,6 +2489,7 @@
       elCalloutTag.classList.add('visible');
       elCalloutDot.style.display = 'block';
       elCalloutLine.style.display = 'block';
+      requestRender();
     }
 
     function hideCalloutPin() {
@@ -2504,31 +2529,40 @@
     }
 
     function animate(now) {
-      requestAnimationFrame(animate);
-      matActive.emissiveIntensity = 1.0 + 0.25 * Math.sin(now * 0.004);
+      renderRequested = false;
+      let needsMore = false;
 
       if (camAnim.active) {
         const t = Math.min((now - camAnim.startTime) / camAnim.duration, 1);
         const ease = 1 - Math.pow(1 - t, 3);
         camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
         controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
-        if (t >= 1) camAnim.active = false;
+        if (t >= 1) {
+          camAnim.active = false;
+        } else {
+          needsMore = true;
+        }
       }
 
       const targetPeel = layerPeelEnabled ? 1 : 0;
       if (Math.abs(peelProgress - targetPeel) > 0.002) {
         peelProgress += (targetPeel - peelProgress) * 0.12;
         applyLayerPeelPositions();
+        needsMore = true;
       } else if (peelProgress !== targetPeel) {
         peelProgress = targetPeel;
         applyLayerPeelPositions();
       }
 
-      controls.update();
+      const controlsMoved = controls.update();
       renderer.render(scene, camera);
       updateCalloutProjection();
+
+      if (needsMore || controlsMoved || turntableEnabled) {
+        requestRender();
+      }
     }
-    requestAnimationFrame(animate);
+    requestRender();
 
     // =========================================================================
     // 5. GLB LOADING, AUTO-FILTERING & DIAGNOSTIC
@@ -3013,6 +3047,7 @@
       }
       applyLayerPeelPositions();
       if (muscle) frameMuscle(muscle);
+      requestRender();
     }
 
     function frameMuscle(muscle) {
@@ -3417,11 +3452,13 @@
       turntableEnabled = !turntableEnabled;
       controls.autoRotate = turntableEnabled;
       e.currentTarget.classList.toggle('active', turntableEnabled);
+      requestRender();
     });
 
     document.getElementById('btn-layer-peel').addEventListener('click', (e) => {
       layerPeelEnabled = !layerPeelEnabled;
       e.currentTarget.classList.toggle('active', layerPeelEnabled);
+      requestRender();
     });
 
     document.getElementById('btn-flip-view').addEventListener('click', () => {
@@ -3450,12 +3487,14 @@
       document.getElementById('val-bone-opacity').textContent = `${val}%`;
       matBone.opacity = val / 100;
       for (const b of boneMeshes) b.visible = val > 0;
+      requestRender();
     });
 
     document.getElementById('slider-neighbor-opacity').addEventListener('input', (e) => {
       const val = Number(e.target.value);
       document.getElementById('val-neighbor-opacity').textContent = `${val}%`;
       matInactive.opacity = val / 100;
+      requestRender();
     });
 
     // Modals
